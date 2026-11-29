@@ -507,7 +507,7 @@ input,select,button,textarea{font-family:inherit}
 
 <!-- HEADER -->
 <div class="header">
-  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.02/11/2026 10:50</span></h1>
+  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.29/11/2026 17:07</span></h1>
   <div class="stats-row">
     <div class="stat"><div class="num" id="statNouv">0</div><div class="lbl">Nouvelles</div></div>
     <div class="stat"><div class="num" id="statAdd">0</div><div class="lbl">Additions</div></div>
@@ -520,6 +520,7 @@ input,select,button,textarea{font-family:inherit}
   <div class="nav-tab actif" id="tab-btn-commandes" onclick="switchTab('commandes')">
     📋 Commandes <span class="badge-r" id="badgeCmd" style="display:none">0</span>
   </div>
+  <div class="nav-tab" id="tab-btn-plan" onclick="switchTab('plan')">🗺️ Plan</div>
   <div class="nav-tab" id="tab-btn-deux" onclick="switchTab('deux')">
     👥 Tables 2 pers. <span class="badge-r" id="badgeDeux" style="display:none">0</span>
   </div>
@@ -700,6 +701,22 @@ input,select,button,textarea{font-family:inherit}
   </div>
 </div>
 
+<!-- ===== ONGLET PLAN DE SALLE (en direct) ===== -->
+<div class="tab-content" id="tab-plan">
+  <div class="status-bar"><div class="dot"></div>Touchez une ou plusieurs tables libres puis « Placer » pour imprimer le jeton. Touchez une table colorée pour la voir ou la débarrasser.</div>
+  <div class="plan-top"><div id="planZones" style="display:flex;gap:8px;flex-wrap:wrap"></div><div style="flex:1"></div>
+    <button class="plan-outil" id="planBtnZoom" onclick="planBasculerZoom()">🔍 Zoom</button>
+    <button class="plan-outil" onclick="planDemanderImport()">📥 Importer un plan</button>
+    <button class="plan-outil" onclick="planRevenirDefaut()">↺ Plan par défaut</button></div>
+  <div class="plan-compteurs" id="planCompteurs"></div>
+  <div class="plan-cadre" id="planCadre"></div>
+  <div class="plan-legende"><span><i style="background:#E9EAEE"></i>Libre</span><span><i style="background:#F0954A"></i>Occupée (jeton actif)</span><span><i style="background:#F07575"></i>Addition demandée</span><span><i style="background:#A98BFA"></i>À débarrasser (encaissée)</span><span><i style="background:transparent;border:2px solid #E2BE6A"></i>Sélectionnée</span></div>
+  <div style="font-size:11px;color:var(--muted)" id="planSource"></div>
+  <div class="plan-barre" id="planBarre"><div class="txt" id="planBarreTxt"></div>
+    <button class="btn-annuler-modal" onclick="planAnnulerSelection()">Annuler</button>
+    <button class="btn-valider-modal" onclick="planOuvrirPlacement()">🪑 Placer</button></div>
+</div>
+
 <!-- ===== ONGLET RECHARGES (moules à volonté) ===== -->
 <div class="tab-content" id="tab-recharges">
   <div class="status-bar"><div class="dot"></div>Enregistrez une recharge de marmite — alimente les statistiques (recharges/table pour les achats).</div>
@@ -744,7 +761,7 @@ input,select,button,textarea{font-family:inherit}
     <div class="modal-sub">Quelle table pour ce jeton ?</div>
     <input type="number" class="pwd-input" id="jetonTableInput" inputmode="numeric" placeholder="N° de table" min="1" max="150">
 
-    <div style="text-align:left;font-size:11px;color:var(--gold);font-weight:bold;margin:10px 0 4px">🪑 Nombre de tables 90×90 assemblées (pour la capacité)</div>
+    <div style="text-align:left;font-size:11px;color:var(--gold);font-weight:bold;margin:10px 0 4px">🪑 Nombre de tables assemblées (pour la capacité)</div>
     <input type="number" class="pwd-input" id="jetonUnitesInput" inputmode="numeric" placeholder="Ex: 2" min="1" max="15" style="font-size:16px;letter-spacing:normal">
 
     <div style="text-align:left;font-size:11px;color:var(--gold);font-weight:bold;margin:10px 0 4px">👥 Nombre de couverts (personnes)</div>
@@ -784,7 +801,7 @@ input,select,button,textarea{font-family:inherit}
     <div style="text-align:left;font-size:11px;color:var(--gold);font-weight:bold;margin:10px 0 4px">N° de table</div>
     <input type="number" class="pwd-input" id="ntTableInput" inputmode="numeric" placeholder="Ex: 12" min="1" max="150" style="font-size:16px;letter-spacing:normal">
 
-    <div style="text-align:left;font-size:11px;color:var(--gold);font-weight:bold;margin:10px 0 4px">🪑 Nombre de tables 90×90 assemblées (pour la capacité)</div>
+    <div style="text-align:left;font-size:11px;color:var(--gold);font-weight:bold;margin:10px 0 4px">🪑 Nombre de tables assemblées (pour la capacité)</div>
     <input type="number" class="pwd-input" id="ntUnitesInput" inputmode="numeric" placeholder="1 par défaut" min="1" max="15" style="font-size:16px;letter-spacing:normal">
 
     <div style="text-align:left;font-size:11px;color:var(--gold);font-weight:bold;margin:10px 0 4px">👥 Nombre de couverts (personnes)</div>
@@ -797,7 +814,7 @@ input,select,button,textarea{font-family:inherit}
   </div>
 </div>
 
-<div class="version">v.02/11/2026 10:50 — Moule & Smile · Caisse</div>
+<div class="version">v.29/11/2026 17:07 — Moule & Smile · Caisse</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -959,6 +976,7 @@ function switchTab(nom){
   if(nom==='cuisine') renderCuisine();
   if(nom==='additions') filtrerAdditions();
   if(nom==='stats') chargerStats(filtreStatsJours);
+  if(nom==='plan' && typeof planMaj==='function'){planSel=[];planMaj();}
 }
 
 // ============================================================
@@ -1041,6 +1059,7 @@ db.collection('additions').onSnapshot(snap=>{
   if(hasNew) playBeep(2);
   renderAdditions();
   updateStats();
+  if(typeof planMaj==='function') planMaj();
 }, err=>{console.error('Additions listener error:',err);});
 
 // ============================================================
@@ -1072,7 +1091,10 @@ let jetonEnCoursActivation=null;
 // (bande 500+), "Table N" sinon. Utilisé partout où l'app affiche normalement "Table X".
 function libelleTable(t){
   const je=Object.values(allJetons).find(j=>j.type==='employe' && j.table===t && j.statut==='actif');
-  return je?`🍽️ ${je.employeNom||'Employé'}`:`Table ${t}`;
+  if(je) return `🍽️ ${je.employeNom||'Employé'}`;
+  // Tables assemblées depuis le plan (ex. 3 + 4) : on affiche « Table 3+4 »
+  const ja=Object.values(allJetons).find(j=>j.statut==='actif' && j.table===t && Array.isArray(j.tables) && j.tables.length>1);
+  return ja?`Table ${ja.tables.join('+')}`:`Table ${t}`;
 }
 
 db.collection('jetons').orderBy('numero').onSnapshot(snap=>{
@@ -1084,6 +1106,7 @@ db.collection('jetons').orderBy('numero').onSnapshot(snap=>{
     }
   });
   renderJetons();
+  if(typeof planMaj==='function') planMaj();
 }, err=>{console.error('Jetons listener error:',err);});
 
 function setFiltreJetons(mode,el){
@@ -3172,8 +3195,10 @@ async function liberJetonDeTable(tableNum, totalAddition, aCommandeRepas){
     if(snap.empty) return;
     const b=db.batch();
     const maintenant=Date.now();
+    const tablesADebarrasser=[];
     snap.forEach(d=>{
       const data=d.data();
+      if(data.type!=='employe') tablesADebarrasser.push(...(Array.isArray(data.tables)&&data.tables.length?data.tables:[data.table]));
 
       // Enregistre la visite pour les statistiques (durée réelle, taille de table)
       // Si aucun plat n'a été commandé, la visite est classée "boisson" — peu importe le nombre de couverts.
@@ -3200,6 +3225,8 @@ async function liberJetonDeTable(tableNum, totalAddition, aCommandeRepas){
       }
     });
     await b.commit();
+    // Plan de salle : les tables encaissées passent « à débarrasser » (violet)
+    if(typeof planMarquerADebarrasser==='function') planMarquerADebarrasser(tablesADebarrasser);
   }catch(e){console.error('Erreur libération jeton',e);}
 }
 
@@ -3398,5 +3425,329 @@ ${(data.paiements||[]).map(p=>{const m=modePaiementInfo(p.mode);return `<tr><td 
 // ci-dessus, une fois la connexion équipe confirmée — voir plus haut)
 // ============================================================
 </script>
+<!-- ============================================================
+     PLAN DE SALLE EN DIRECT (v.29/11/2026)
+     Chaque table du plan prend la couleur de son état :
+       blanc = libre · orange = occupée (jeton actif) · rouge = addition demandée
+       violet = à débarrasser (addition encaissée) → un équipier touche « Débarrassée » → libre.
+     Placer des clients : toucher une ou plusieurs tables libres (ex. 3 + 4 pour une table de 4),
+     puis « Placer » → le jeton QR s'imprime pour ces tables.
+     Données : dans le document config/statsParams (déjà autorisé en écriture pour la caisse) —
+     champ planSalle (le plan importé depuis l'appli « Plan de salle ») et champ planDebarrasser
+     (tables à débarrasser).
+     ============================================================ -->
+<style>
+#tab-plan .plan-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+#tab-plan .plan-zbtn{padding:9px 14px;border-radius:999px;border:1px solid var(--gold);background:transparent;color:var(--gold);font-weight:700;font-size:13px;cursor:pointer}
+#tab-plan .plan-zbtn.actif{background:var(--gold);color:var(--ink)}
+#tab-plan .plan-outil{padding:8px 12px;border-radius:999px;border:1px solid var(--faint,#333);background:var(--surface);color:var(--muted);font-size:12px;cursor:pointer}
+.plan-compteurs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;font-size:12px}
+.plan-compteurs span{padding:6px 10px;border-radius:10px;background:var(--surface);border:1px solid #2a2f3a;font-weight:700}
+.plan-cadre{overflow:auto;border:1px solid #2a2f3a;border-radius:12px;background:#0b0d12;-webkit-overflow-scrolling:touch}
+.plan-cadre svg{display:block;width:100%;height:auto;touch-action:manipulation}
+.plan-cadre.zoom svg{width:220%}
+.plan-t{cursor:pointer}
+.plan-t>:first-child{stroke:#0b0d12;stroke-width:3}
+.plan-t text{font:700 26px system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.plan-t.libre>:first-child{fill:#E9EAEE}.plan-t.libre text{fill:#16120A}
+.plan-t.occupee>:first-child{fill:#F0954A}.plan-t.occupee text{fill:#16120A}
+.plan-t.addition>:first-child{fill:#F07575}.plan-t.addition text{fill:#16120A}
+.plan-t.retard>:first-child{animation:planClign 1s infinite}
+.plan-t.debarrasser>:first-child{fill:#A98BFA}.plan-t.debarrasser text{fill:#16120A}
+.plan-t.select>:first-child{stroke:#E2BE6A;stroke-width:10}
+@keyframes planClign{50%{fill:#7a1f1f}}
+.plan-legende{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--muted);margin:8px 0}
+.plan-legende i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+.plan-barre{position:sticky;bottom:0;margin-top:10px;background:var(--surface);border:1px solid var(--gold);border-radius:12px;padding:10px 12px;display:none;gap:8px;align-items:center;flex-wrap:wrap}
+.plan-barre.visible{display:flex}
+.plan-barre .txt{flex:1;min-width:160px;font-size:13px;font-weight:700;color:var(--gold)}
+.plan-info-l{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #2a2f3a;font-size:14px}
+.plan-info-l b{color:var(--gold)}
+.plan-btn{width:100%;padding:13px;border-radius:12px;border:none;font-weight:700;font-size:14px;cursor:pointer;margin-top:8px}
+</style>
+
+<div class="modal-overlay" id="modalPlanPlacer">
+  <div class="modal-box" style="text-align:center">
+    <h3 id="ppTitre">🪑 Placer des clients</h3>
+    <div class="modal-sub" id="ppSub"></div>
+    <div style="text-align:left;font-size:11px;color:var(--gold);font-weight:bold;margin:10px 0 4px">👥 Nombre de couverts (personnes)</div>
+    <input type="number" class="pwd-input" id="ppCouverts" inputmode="numeric" min="1" max="30" style="font-size:16px;letter-spacing:normal">
+    <div class="modal-actions">
+      <button class="btn-annuler-modal" onclick="planFermer('modalPlanPlacer')">Annuler</button>
+      <button class="btn-valider-modal" onclick="planValiderPlacement()">🖨️ Placer et imprimer le jeton</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalPlanInfo">
+  <div class="modal-box">
+    <h3 id="piTitre"></h3>
+    <div id="piCorps"></div>
+    <div id="piBoutons"></div>
+    <button class="btn-annuler-modal" style="width:100%;margin-top:10px" onclick="planFermer('modalPlanInfo')">Fermer</button>
+  </div>
+</div>
+
+<input type="file" id="planFichier" accept=".json,application/json" style="display:none" onchange="planImporterFichier(this)">
+
+<script>
+const PLAN_DEFAUT={"zones":{"salle":{"nom":"Salle","w":1458,"h":1293,"bg":"plan/salle.jpg","items":[{"k":"t","x":345,"y":90,"w":70,"h":70,"num":"1","seats":2,"shape":"rect"},{"k":"t","x":415,"y":90,"w":70,"h":70,"num":"2","seats":2,"shape":"rect"},{"k":"t","x":530,"y":90,"w":70,"h":70,"num":"3","seats":2,"shape":"rect"},{"k":"t","x":600,"y":90,"w":70,"h":70,"num":"4","seats":2,"shape":"rect"},{"k":"t","x":720,"y":90,"w":70,"h":70,"num":"5","seats":2,"shape":"rect"},{"k":"t","x":345,"y":310,"w":70,"h":70,"num":"6","seats":2,"shape":"rect"},{"k":"t","x":415,"y":310,"w":70,"h":70,"num":"7","seats":2,"shape":"rect"},{"k":"t","x":505,"y":310,"w":70,"h":70,"num":"8","seats":2,"shape":"rect"},{"k":"t","x":575,"y":310,"w":70,"h":70,"num":"9","seats":2,"shape":"rect"},{"k":"t","x":665,"y":310,"w":70,"h":70,"num":"10","seats":2,"shape":"rect"},{"k":"t","x":740,"y":310,"w":70,"h":70,"num":"11","seats":2,"shape":"rect"},{"k":"t","x":340,"y":530,"w":70,"h":70,"num":"12","seats":2,"shape":"rect"},{"k":"t","x":410,"y":530,"w":70,"h":70,"num":"13","seats":2,"shape":"rect"},{"k":"t","x":540,"y":530,"w":70,"h":70,"num":"14","seats":2,"shape":"rect"},{"k":"t","x":610,"y":530,"w":70,"h":70,"num":"15","seats":2,"shape":"rect"},{"k":"t","x":740,"y":530,"w":70,"h":70,"num":"16","seats":2,"shape":"rect"},{"k":"t","x":1025,"y":615,"w":70,"h":70,"num":"17","seats":2,"shape":"rect"},{"k":"t","x":1095,"y":615,"w":70,"h":70,"num":"18","seats":2,"shape":"rect"},{"k":"t","x":1185,"y":615,"w":70,"h":70,"num":"19","seats":2,"shape":"rect"},{"k":"t","x":1255,"y":615,"w":70,"h":70,"num":"20","seats":2,"shape":"rect"},{"k":"t","x":1345,"y":615,"w":70,"h":70,"num":"21","seats":2,"shape":"rect"},{"k":"t","x":480,"y":750,"w":70,"h":70,"num":"22","seats":2,"shape":"rect"},{"k":"t","x":550,"y":750,"w":70,"h":70,"num":"23","seats":2,"shape":"rect"},{"k":"t","x":670,"y":750,"w":70,"h":70,"num":"24","seats":2,"shape":"rect"},{"k":"t","x":740,"y":750,"w":70,"h":70,"num":"25","seats":2,"shape":"rect"},{"k":"t","x":1025,"y":845,"w":70,"h":70,"num":"26","seats":2,"shape":"rect"},{"k":"t","x":1095,"y":845,"w":70,"h":70,"num":"27","seats":2,"shape":"rect"},{"k":"t","x":1185,"y":845,"w":70,"h":70,"num":"28","seats":2,"shape":"rect"},{"k":"t","x":1255,"y":845,"w":70,"h":70,"num":"29","seats":2,"shape":"rect"},{"k":"t","x":1345,"y":845,"w":70,"h":70,"num":"30","seats":2,"shape":"rect"},{"k":"t","x":340,"y":970,"w":70,"h":70,"num":"31","seats":2,"shape":"rect"},{"k":"t","x":410,"y":970,"w":70,"h":70,"num":"32","seats":2,"shape":"rect"},{"k":"t","x":500,"y":970,"w":70,"h":70,"num":"33","seats":2,"shape":"rect"},{"k":"t","x":570,"y":970,"w":70,"h":70,"num":"34","seats":2,"shape":"rect"},{"k":"t","x":670,"y":970,"w":70,"h":70,"num":"35","seats":2,"shape":"rect"},{"k":"t","x":740,"y":970,"w":70,"h":70,"num":"36","seats":2,"shape":"rect"},{"k":"t","x":990,"y":1110,"w":70,"h":70,"num":"37","seats":2,"shape":"rect"},{"k":"t","x":1060,"y":1110,"w":70,"h":70,"num":"38","seats":2,"shape":"rect"},{"k":"t","x":1130,"y":1110,"w":70,"h":70,"num":"39","seats":2,"shape":"rect"},{"k":"t","x":345,"y":1190,"w":70,"h":70,"num":"40","seats":2,"shape":"rect"},{"k":"t","x":415,"y":1190,"w":70,"h":70,"num":"41","seats":2,"shape":"rect"},{"k":"t","x":540,"y":1190,"w":70,"h":70,"num":"42","seats":2,"shape":"rect"},{"k":"t","x":610,"y":1190,"w":70,"h":70,"num":"43","seats":2,"shape":"rect"}]},"terrasse":{"nom":"Terrasse","w":1950,"h":1060,"bg":"plan/terrasse.jpg","items":[{"k":"d","x":560,"y":260,"w":500,"h":400,"type":"parasol","round":false,"dash":true,"label":""},{"k":"d","x":1060,"y":260,"w":500,"h":400,"type":"parasol","round":false,"dash":true,"label":""},{"k":"d","x":560,"y":700,"w":500,"h":400,"type":"parasol","round":false,"dash":true,"label":""},{"k":"d","x":1060,"y":700,"w":500,"h":400,"type":"parasol","round":false,"dash":true,"label":""},{"k":"t","x":345,"y":135,"w":70,"h":70,"num":"51","seats":2,"shape":"rect"},{"k":"t","x":415,"y":135,"w":70,"h":70,"num":"52","seats":2,"shape":"rect"},{"k":"t","x":485,"y":135,"w":70,"h":70,"num":"53","seats":2,"shape":"rect"},{"k":"t","x":635,"y":135,"w":70,"h":70,"num":"54","seats":2,"shape":"rect"},{"k":"t","x":705,"y":135,"w":70,"h":70,"num":"55","seats":2,"shape":"rect"},{"k":"t","x":840,"y":135,"w":70,"h":70,"num":"56","seats":2,"shape":"rect"},{"k":"t","x":910,"y":135,"w":70,"h":70,"num":"57","seats":2,"shape":"rect"},{"k":"t","x":980,"y":135,"w":70,"h":70,"num":"58","seats":2,"shape":"rect"},{"k":"t","x":1140,"y":135,"w":70,"h":70,"num":"59","seats":2,"shape":"rect"},{"k":"t","x":1360,"y":300,"w":70,"h":70,"num":"60","seats":2,"shape":"rect"},{"k":"t","x":1435,"y":300,"w":70,"h":70,"num":"61","seats":2,"shape":"rect"},{"k":"t","x":1505,"y":300,"w":70,"h":70,"num":"62","seats":2,"shape":"rect"},{"k":"t","x":1595,"y":300,"w":70,"h":70,"num":"63","seats":2,"shape":"rect"},{"k":"t","x":1665,"y":300,"w":70,"h":70,"num":"64","seats":2,"shape":"rect"},{"k":"t","x":1755,"y":300,"w":70,"h":70,"num":"65","seats":2,"shape":"rect"},{"k":"t","x":1825,"y":300,"w":70,"h":70,"num":"66","seats":2,"shape":"rect"},{"k":"t","x":345,"y":350,"w":70,"h":70,"num":"67","seats":2,"shape":"rect"},{"k":"t","x":415,"y":350,"w":70,"h":70,"num":"68","seats":2,"shape":"rect"},{"k":"t","x":485,"y":350,"w":70,"h":70,"num":"69","seats":2,"shape":"rect"},{"k":"t","x":635,"y":350,"w":70,"h":70,"num":"70","seats":2,"shape":"rect"},{"k":"t","x":705,"y":350,"w":70,"h":70,"num":"71","seats":2,"shape":"rect"},{"k":"t","x":840,"y":350,"w":70,"h":70,"num":"72","seats":2,"shape":"rect"},{"k":"t","x":910,"y":350,"w":70,"h":70,"num":"73","seats":2,"shape":"rect"},{"k":"t","x":980,"y":350,"w":70,"h":70,"num":"74","seats":2,"shape":"rect"},{"k":"t","x":1140,"y":350,"w":70,"h":70,"num":"75","seats":2,"shape":"rect"},{"k":"t","x":1210,"y":350,"w":70,"h":70,"num":"76","seats":2,"shape":"rect"},{"k":"t","x":345,"y":565,"w":70,"h":70,"num":"77","seats":2,"shape":"rect"},{"k":"t","x":415,"y":565,"w":70,"h":70,"num":"78","seats":2,"shape":"rect"},{"k":"t","x":485,"y":565,"w":70,"h":70,"num":"79","seats":2,"shape":"rect"},{"k":"t","x":635,"y":565,"w":70,"h":70,"num":"80","seats":2,"shape":"rect"},{"k":"t","x":705,"y":565,"w":70,"h":70,"num":"81","seats":2,"shape":"rect"},{"k":"t","x":840,"y":565,"w":70,"h":70,"num":"82","seats":2,"shape":"rect"},{"k":"t","x":910,"y":565,"w":70,"h":70,"num":"83","seats":2,"shape":"rect"},{"k":"t","x":980,"y":565,"w":70,"h":70,"num":"84","seats":2,"shape":"rect"},{"k":"t","x":1140,"y":565,"w":70,"h":70,"num":"85","seats":2,"shape":"rect"},{"k":"t","x":1210,"y":565,"w":70,"h":70,"num":"86","seats":2,"shape":"rect"},{"k":"t","x":1350,"y":540,"w":70,"h":70,"num":"87","seats":2,"shape":"rect"},{"k":"t","x":1420,"y":540,"w":70,"h":70,"num":"88","seats":2,"shape":"rect"},{"k":"t","x":1490,"y":540,"w":70,"h":70,"num":"89","seats":2,"shape":"rect"},{"k":"t","x":1590,"y":540,"w":70,"h":70,"num":"90","seats":2,"shape":"rect"},{"k":"t","x":1665,"y":540,"w":70,"h":70,"num":"91","seats":2,"shape":"rect"},{"k":"t","x":1755,"y":540,"w":70,"h":70,"num":"92","seats":2,"shape":"rect"},{"k":"t","x":1825,"y":540,"w":70,"h":70,"num":"93","seats":2,"shape":"rect"},{"k":"t","x":345,"y":780,"w":70,"h":70,"num":"94","seats":2,"shape":"rect"},{"k":"t","x":415,"y":780,"w":70,"h":70,"num":"95","seats":2,"shape":"rect"},{"k":"t","x":485,"y":780,"w":70,"h":70,"num":"96","seats":2,"shape":"rect"},{"k":"t","x":635,"y":780,"w":70,"h":70,"num":"97","seats":2,"shape":"rect"},{"k":"t","x":705,"y":780,"w":70,"h":70,"num":"98","seats":2,"shape":"rect"},{"k":"t","x":1020,"y":780,"w":70,"h":70,"num":"99","seats":2,"shape":"rect"},{"k":"t","x":1090,"y":780,"w":70,"h":70,"num":"100","seats":2,"shape":"rect"},{"k":"t","x":1160,"y":780,"w":70,"h":70,"num":"101","seats":2,"shape":"rect"},{"k":"t","x":1350,"y":780,"w":70,"h":70,"num":"102","seats":2,"shape":"rect"},{"k":"t","x":1420,"y":780,"w":70,"h":70,"num":"103","seats":2,"shape":"rect"},{"k":"t","x":1490,"y":780,"w":70,"h":70,"num":"104","seats":2,"shape":"rect"},{"k":"t","x":1590,"y":780,"w":70,"h":70,"num":"105","seats":2,"shape":"rect"},{"k":"t","x":1660,"y":780,"w":70,"h":70,"num":"106","seats":2,"shape":"rect"},{"k":"t","x":1760,"y":780,"w":70,"h":70,"num":"107","seats":2,"shape":"rect"},{"k":"t","x":1830,"y":780,"w":70,"h":70,"num":"108","seats":2,"shape":"rect"},{"k":"d","x":560,"y":260,"w":12,"h":12,"type":"poteau","round":true,"dash":false,"label":""},{"k":"d","x":1060,"y":260,"w":12,"h":12,"type":"poteau","round":true,"dash":false,"label":""},{"k":"d","x":560,"y":700,"w":12,"h":12,"type":"poteau","round":true,"dash":false,"label":""},{"k":"d","x":1060,"y":700,"w":12,"h":12,"type":"poteau","round":true,"dash":false,"label":""}]}}};
+let planDoc=null;            // plan importé (config/statsParams.planSalle) — sinon PLAN_DEFAUT
+let planEtat={debarrasser:{}};// config/statsParams.planDebarrasser
+let planZone='salle';
+let planSel=[];              // numéros de tables sélectionnées (libres)
+let planZoom=false;
+
+function planData(){return (planDoc&&planDoc.zones)?planDoc:PLAN_DEFAUT;}
+function planEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+// Toutes les tables du plan (toutes zones) : num → {zone, seats}
+function planToutesTables(){
+  const m={};const zs=planData().zones;
+  for(const z in zs)(zs[z].items||[]).forEach(i=>{if(i.k==='t'&&i.num)m[String(i.num)]={zone:z,seats:+i.seats||0};});
+  return m;
+}
+
+// Tables couvertes par un jeton actif : champ « tables » (tables assemblées) ou, à défaut, « table »
+function planTablesDuJeton(j){
+  if(Array.isArray(j.tables)&&j.tables.length) return j.tables.map(Number);
+  return j.table!=null?[Number(j.table)]:[];
+}
+
+// État d'une table : libre / occupee / addition / debarrasser (+ retard, jeton)
+function planEtatTable(num){
+  const n=Number(num);
+  const j=Object.values(allJetons).find(x=>x.statut==='actif'&&x.type!=='employe'&&planTablesDuJeton(x).includes(n));
+  if(j){
+    const add=allAdditions['table_'+j.table];
+    if(add&&add.statut==='demandee') return {etat:'addition',jeton:j,add,retard:typeof additionEnRetard==='function'&&additionEnRetard(add)};
+    return {etat:'occupee',jeton:j,add};
+  }
+  const d=(planEtat.debarrasser||{})[String(n)];
+  if(d) return {etat:'debarrasser',deb:d};
+  return {etat:'libre'};
+}
+
+function planChoisirZone(z){planZone=z;planSel=[];planMaj();}
+function planBasculerZoom(){planZoom=!planZoom;planMaj();}
+
+function planMaj(){
+  const onglet=document.getElementById('tab-plan');
+  if(!onglet) return;
+  const data=planData();const zs=data.zones;
+  if(!zs[planZone]) planZone=Object.keys(zs)[0];
+  // Boutons de zone
+  document.getElementById('planZones').innerHTML=Object.keys(zs).map(z=>
+    `<button class="plan-zbtn ${z===planZone?'actif':''}" onclick="planChoisirZone('${z}')">${planEsc(zs[z].nom||z)}</button>`).join('');
+  // Compteurs (toutes zones + zone affichée)
+  const tous=planToutesTables();const c={libre:0,occupee:0,addition:0,debarrasser:0};let placesLibres=0,couverts=0;
+  const jetonsVus=new Set();
+  for(const num in tous){const e=planEtatTable(num);c[e.etat]++;if(e.etat==='libre')placesLibres+=tous[num].seats;
+    if(e.jeton&&!jetonsVus.has(e.jeton.id)){jetonsVus.add(e.jeton.id);couverts+=(+e.jeton.couverts||0);}}
+  document.getElementById('planCompteurs').innerHTML=
+    `<span style="color:#E9EAEE">⬜ ${c.libre} libres · ${placesLibres} places</span>`+
+    `<span style="color:#F0954A">🟠 ${c.occupee} occupées</span>`+
+    `<span style="color:#F07575">🔴 ${c.addition} addition</span>`+
+    `<span style="color:#A98BFA">🟣 ${c.debarrasser} à débarrasser</span>`+
+    `<span style="color:var(--gold)">👥 ${couverts} clients</span>`;
+  // Dessin
+  const Z=zs[planZone];
+  let s=`<svg viewBox="0 0 ${Z.w} ${Z.h}" xmlns="http://www.w3.org/2000/svg">`;
+  s+=`<rect x="0" y="0" width="${Z.w}" height="${Z.h}" fill="#0b0d12"/>`;
+  if(Z.bg) s+=`<image href="${planEsc(Z.bg)}" x="0" y="0" width="${Z.w}" height="${Z.h}" preserveAspectRatio="none" opacity=".45" style="filter:invert(1) hue-rotate(180deg)"/>`;
+  (Z.items||[]).filter(i=>i.k!=='t').forEach(i=>{
+    const tr=`translate(${i.x} ${i.y}) rotate(${i.r||0})`;
+    if(i.round) s+=`<circle transform="${tr}" r="${i.w/2}" fill="#E2BE6A"/>`;
+    else s+=`<rect transform="${tr}" x="${-i.w/2}" y="${-i.h/2}" width="${i.w}" height="${i.h}" fill="rgba(226,190,106,.07)" stroke="rgba(226,190,106,.5)" stroke-width="4" ${i.dash?'stroke-dasharray="20 14"':''}/>`;
+  });
+  (Z.items||[]).filter(i=>i.k==='t').forEach(i=>{
+    const e=planEtatTable(i.num);
+    const sel=planSel.includes(Number(i.num));
+    const cls=`plan-t ${e.etat}${e.retard?' retard':''}${sel?' select':''}`;
+    const tr=`translate(${i.x} ${i.y}) rotate(${i.r||0})`;
+    const forme=i.shape==='round'?`<circle r="${i.w/2}"/>`:`<rect x="${-i.w/2}" y="${-i.h/2}" width="${i.w}" height="${i.h}" rx="8"/>`;
+    s+=`<g class="${cls}" transform="${tr}" onclick="planToucherTable(${Number(i.num)})">${forme}<text transform="rotate(${-(i.r||0)})">${planEsc(i.num)}</text></g>`;
+  });
+  s+='</svg>';
+  const cadre=document.getElementById('planCadre');
+  cadre.classList.toggle('zoom',planZoom);
+  cadre.innerHTML=s;
+  document.getElementById('planBtnZoom').textContent=planZoom?'🔍 Vue entière':'🔍 Zoom';
+  // Barre de sélection
+  const barre=document.getElementById('planBarre');
+  if(planSel.length){
+    const places=planSel.reduce((a,n)=>a+((tous[n]||{}).seats||0),0);
+    document.getElementById('planBarreTxt').textContent=`Table ${planSel.join(' + ')} · ${places} places`;
+    barre.classList.add('visible');
+  } else barre.classList.remove('visible');
+  // Le plan affiché vient-il du fichier importé ?
+  document.getElementById('planSource').textContent=planDoc&&planDoc.zones?
+    `Plan importé${planDoc.importeLe?' le '+planDoc.importeLe:''}`:'Plan par défaut (Moule & Smile — à remplacer par « Importer un plan »)';
+}
+
+function planToucherTable(num){
+  const e=planEtatTable(num);
+  if(e.etat==='libre'){
+    const i=planSel.indexOf(num);
+    if(i>=0) planSel.splice(i,1); else planSel.push(num);
+    planSel.sort((a,b)=>a-b);
+    planMaj();return;
+  }
+  planOuvrirInfo(num,e);
+}
+
+function planHeure(ts){
+  if(!ts) return null;
+  const d=ts.toDate?ts.toDate():new Date(ts);
+  return isNaN(d)?null:d;
+}
+
+function planOuvrirInfo(num,e){
+  const titre=document.getElementById('piTitre'),corps=document.getElementById('piCorps'),btns=document.getElementById('piBoutons');
+  if(e.etat==='debarrasser'){
+    const groupe=(e.deb&&e.deb.groupe)||[num];
+    const d=planHeure(e.deb&&e.deb.ts);
+    titre.textContent=`🟣 Table ${groupe.join(' + ')} — à débarrasser`;
+    corps.innerHTML=`<div class="plan-info-l"><span>Addition encaissée</span><b>${d?d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'—'}</b></div>`+
+      (d?`<div class="plan-info-l"><span>En attente depuis</span><b>${Math.max(0,Math.round((Date.now()-d.getTime())/60000))} min</b></div>`:'');
+    btns.innerHTML=`<button class="plan-btn" style="background:var(--green);color:var(--ink)" onclick="planDebarrassee([${groupe.join(',')}])">✅ Débarrassée — remettre libre</button>`;
+  } else {
+    const j=e.jeton;const tables=planTablesDuJeton(j);
+    const d=planHeure(j.timestamp);
+    const add=e.add;
+    titre.textContent=`${e.etat==='addition'?'🔴':'🟠'} Table ${tables.join(' + ')}`;
+    corps.innerHTML=
+      `<div class="plan-info-l"><span>Jeton</span><b>n°${planEsc(j.numero)}</b></div>`+
+      `<div class="plan-info-l"><span>Couverts</span><b>${j.couverts?planEsc(j.couverts):'—'}</b></div>`+
+      `<div class="plan-info-l"><span>Arrivée</span><b>${d?d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+' ('+Math.max(0,Math.round((Date.now()-d.getTime())/60000))+' min)':'—'}</b></div>`+
+      `<div class="plan-info-l"><span>Addition en cours</span><b>${add&&typeof add.total==='number'?add.total.toFixed(2).replace('.',',')+' €':'aucune commande'}</b></div>`+
+      (e.etat==='addition'?`<div class="plan-info-l"><span>🔔 Addition demandée</span><b>${e.retard?'⏰ en retard':'oui'}</b></div>`:'');
+    btns.innerHTML=
+      `<button class="plan-btn" style="background:var(--gold);color:var(--ink)" onclick="planFermer('modalPlanInfo');switchTab('additions')">🧾 Aller aux additions</button>`+
+      `<button class="plan-btn" style="background:#2A6FB5;color:#fff" onclick="planReimprimer('${planEsc(j.id)}')">🖨️ Réimprimer le jeton</button>`;
+  }
+  document.getElementById('modalPlanInfo').classList.add('visible');
+}
+
+function planFermer(id){document.getElementById(id).classList.remove('visible');}
+function planAnnulerSelection(){planSel=[];planMaj();}
+
+function planOuvrirPlacement(){
+  if(!planSel.length) return;
+  const tous=planToutesTables();
+  const places=planSel.reduce((a,n)=>a+((tous[n]||{}).seats||0),0);
+  document.getElementById('ppTitre').textContent=`🪑 Table ${planSel.join(' + ')}`;
+  document.getElementById('ppSub').textContent=`${planSel.length} table${planSel.length>1?'s':''} · ${places} places`;
+  document.getElementById('ppCouverts').value=places||'';
+  document.getElementById('modalPlanPlacer').classList.add('visible');
+}
+
+async function planValiderPlacement(){
+  const tables=planSel.slice();
+  if(!tables.length){planFermer('modalPlanPlacer');return;}
+  // Une table a pu être prise entre-temps sur un autre poste
+  const prises=tables.filter(n=>planEtatTable(n).etat!=='libre');
+  if(prises.length){showToast(`⚠️ Table ${prises.join(', ')} n'est plus libre`);planSel=planSel.filter(n=>!prises.includes(n));planFermer('modalPlanPlacer');planMaj();return;}
+  const couverts=parseInt(document.getElementById('ppCouverts').value)||null;
+  // La fenêtre d'impression s'ouvre au clic, sinon le navigateur la bloque
+  const printWin=window.open('','_blank','width=420,height=500');
+  if(!printWin){showToast('⚠️ Fenêtre d\'impression bloquée par le navigateur — autorisez les popups pour ce site');return;}
+  planFermer('modalPlanPlacer');
+  try{
+    const numero=await prochainNumeroJeton();
+    const token=genererTokenJeton();
+    await db.collection('jetons').doc(token).set({
+      numero, token, statut:'actif', table:tables[0], tables, couverts, unites:tables.length, jetable:true,
+      timestamp:firebase.firestore.FieldValue.serverTimestamp()
+    });
+    planSel=[];planMaj();
+    showToast(`✅ Jeton n°${numero} — Table ${tables.join(' + ')}`);
+    imprimerTicketJeton(numero, token, tables[0], printWin);
+  }catch(e){console.error(e);showToast('❌ Erreur création jeton');if(printWin)printWin.close();}
+}
+
+function planReimprimer(id){
+  const j=allJetons[id];if(!j) return;
+  imprimerTicketJeton(j.numero, j.token, j.table);
+  showToast(`🖨️ Réimpression jeton n°${j.numero}`);
+}
+
+async function planDebarrassee(groupe){
+  planFermer('modalPlanInfo');
+  const maj={};groupe.forEach(n=>{maj['planDebarrasser.'+n]=firebase.firestore.FieldValue.delete();});
+  try{
+    await db.collection('config').doc('statsParams').update(maj);
+    showToast(`✅ Table ${groupe.join(' + ')} libre`);
+  }catch(e){console.error(e);showToast('❌ Impossible d\'enregistrer — vérifie la connexion');}
+}
+
+// Appelé à l'encaissement (liberJetonDeTable) : les tables du jeton passent « à débarrasser »
+async function planMarquerADebarrasser(tables){
+  tables=(tables||[]).map(Number).filter(n=>n>0&&n<500);
+  if(!tables.length) return;
+  const val={};const ts=Date.now();
+  tables.forEach(n=>{val[String(n)]={ts,groupe:tables};});
+  try{await db.collection('config').doc('statsParams').set({planDebarrasser:val},{merge:true});}
+  catch(e){console.error('planDebarrasser',e);}
+}
+
+// Import du plan : fichier .json exporté par l'appli « Plan de salle »
+function planDemanderImport(){
+  const code=prompt('Code de modification pour changer le plan :');
+  if(code===null) return;
+  if(code!==CODE_MODIF){showToast('❌ Code incorrect');return;}
+  document.getElementById('planFichier').click();
+}
+function planImporterFichier(input){
+  const f=input.files&&input.files[0];input.value='';
+  if(!f) return;
+  const r=new FileReader();
+  r.onload=async()=>{
+    try{
+      const brut=JSON.parse(r.result);
+      const src=brut.zones||brut;
+      const zones={};
+      for(const z in src){
+        const v=src[z];if(!v||!Array.isArray(v.items)) continue;
+        const items=v.items.filter(i=>i&&(i.k==='t'||i.k==='d')).map(i=>{
+          const o={k:i.k,x:+i.x||0,y:+i.y||0,w:+i.w||70,h:+i.h||70};
+          if(i.r) o.r=+i.r;
+          if(i.k==='t') Object.assign(o,{num:String(i.num||''),seats:+i.seats||0,shape:i.shape==='round'?'round':'rect'});
+          else Object.assign(o,{type:String(i.type||''),round:!!i.round,dash:!!i.dash,label:String(i.label||'')});
+          return o;
+        });
+        const def=PLAN_DEFAUT.zones[z];
+        zones[z]={nom:String(v.nom||z),w:+v.w||1000,h:+v.h||800,bg:(def&&def.bg)||'',items};
+      }
+      const nbT=Object.values(zones).reduce((a,z)=>a+z.items.filter(i=>i.k==='t').length,0);
+      if(!nbT) throw new Error('aucune table');
+      const sansNum=Object.values(zones).reduce((a,z)=>a+z.items.filter(i=>i.k==='t'&&!i.num).length,0);
+      if(!confirm(`Remplacer le plan par ce fichier ?\n${nbT} tables${sansNum?` (dont ${sansNum} sans numéro, elles ne pourront pas être placées)`:''}.`)) return;
+      const d=new Date();
+      await db.collection('config').doc('statsParams').set({planSalle:{zones,importeLe:d.toLocaleDateString('fr-FR')+' '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}},{merge:true});
+      showToast(`✅ Plan importé — ${nbT} tables`);
+    }catch(e){console.error(e);showToast('❌ Fichier de plan illisible ('+e.message+')');}
+  };
+  r.readAsText(f);
+}
+async function planRevenirDefaut(){
+  const code=prompt('Code de modification pour revenir au plan par défaut :');
+  if(code===null) return;
+  if(code!==CODE_MODIF){showToast('❌ Code incorrect');return;}
+  try{await db.collection('config').doc('statsParams').update({planSalle:firebase.firestore.FieldValue.delete()});showToast('✅ Plan par défaut');}
+  catch(e){console.error(e);showToast('❌ Erreur');}
+}
+
+db.collection('config').doc('statsParams').onSnapshot(doc=>{
+  const d=doc.exists?(doc.data()||{}):{};
+  planDoc=d.planSalle||null;
+  planEtat={debarrasser:d.planDebarrasser||{}};
+  planMaj();
+},e=>console.error('plan (statsParams)',e));
+// Rafraîchit les minutes et les clignotements « en retard »
+setInterval(()=>{const t=document.getElementById('tab-plan');if(t&&t.classList.contains('actif'))planMaj();},30000);
+planMaj();
+</script>
+
 </body>
 </html>
