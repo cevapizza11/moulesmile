@@ -61,6 +61,8 @@ body{font-family:Arial,sans-serif;background:var(--bg-deep);color:var(--text);mi
 /* HEADER */
 .header{background:var(--ink);padding:12px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid var(--gold);position:sticky;top:0;z-index:100}
 .header h1{color:var(--gold);font-size:16px}
+#btnPleinEcran{margin-left:8px;vertical-align:middle;width:30px;height:30px;border-radius:8px;border:1px solid var(--gold);background:transparent;color:var(--gold);font-size:16px;line-height:1;cursor:pointer;padding:0}
+#btnPleinEcran.actif{background:var(--gold);color:var(--ink)}
 .stats-row{display:flex;gap:16px}
 .stat{text-align:center}
 .stat .num{color:var(--gold);font-size:20px;font-weight:bold}
@@ -507,7 +509,7 @@ input,select,button,textarea{font-family:inherit}
 
 <!-- HEADER -->
 <div class="header">
-  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.30/11/2026 11:32</span></h1>
+  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.30/11/2026 12:16</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
   <div class="stats-row">
     <div class="stat"><div class="num" id="statNouv">0</div><div class="lbl">Nouvelles</div></div>
     <div class="stat"><div class="num" id="statAdd">0</div><div class="lbl">Additions</div></div>
@@ -815,7 +817,7 @@ input,select,button,textarea{font-family:inherit}
   </div>
 </div>
 
-<div class="version">v.30/11/2026 11:32 — Moule & Smile · Caisse</div>
+<div class="version">v.30/11/2026 12:16 — Moule & Smile · Caisse</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -3765,5 +3767,31 @@ setInterval(()=>{const t=document.getElementById('tab-plan');if(t&&t.classList.c
 planMaj();
 </script>
 
+<script>
+// Bouton ⛶ à côté de l'horodatage : met toute la caisse en plein écran (cache la barre du navigateur).
+// Re-toucher le bouton (ou Échap sur ordinateur) pour sortir. Le navigateur oblige à le relancer après un rechargement de page.
+function pleinEcranActif(){return !!(document.fullscreenElement||document.webkitFullscreenElement);}
+function basculerPleinEcran(){
+  const el=document.documentElement;
+  if(!pleinEcranActif()){
+    const f=el.requestFullscreen||el.webkitRequestFullscreen;
+    if(f){try{const r=f.call(el);if(r&&r.catch)r.catch(()=>showToast('⚠️ Plein écran refusé par le navigateur'));}catch(e){showToast('⚠️ Plein écran indisponible');}}
+  } else {
+    const x=document.exitFullscreen||document.webkitExitFullscreen;
+    if(x) x.call(document);
+  }
+}
+function majBoutonPleinEcran(){
+  const b=document.getElementById('btnPleinEcran');if(!b) return;
+  b.classList.toggle('actif',pleinEcranActif());
+  b.title=pleinEcranActif()?'Quitter le plein écran':'Plein écran';
+}
+document.addEventListener('fullscreenchange',majBoutonPleinEcran);
+document.addEventListener('webkitfullscreenchange',majBoutonPleinEcran);
+// Navigateurs sans plein écran (ex. Safari sur iPhone) : on cache le bouton
+if(!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen)){
+  const b=document.getElementById('btnPleinEcran');if(b) b.style.display='none';
+}
+</script>
 </body>
 </html>
