@@ -507,7 +507,7 @@ input,select,button,textarea{font-family:inherit}
 
 <!-- HEADER -->
 <div class="header">
-  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.29/11/2026 17:07</span></h1>
+  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.30/11/2026 11:32</span></h1>
   <div class="stats-row">
     <div class="stat"><div class="num" id="statNouv">0</div><div class="lbl">Nouvelles</div></div>
     <div class="stat"><div class="num" id="statAdd">0</div><div class="lbl">Additions</div></div>
@@ -703,6 +703,7 @@ input,select,button,textarea{font-family:inherit}
 
 <!-- ===== ONGLET PLAN DE SALLE (en direct) ===== -->
 <div class="tab-content" id="tab-plan">
+  <button id="planFermerPlein" onclick="planQuitterPleinEcran()" title="Revenir à la caisse">✕</button>
   <div class="status-bar"><div class="dot"></div>Touchez une ou plusieurs tables libres puis « Placer » pour imprimer le jeton. Touchez une table colorée pour la voir ou la débarrasser.</div>
   <div class="plan-top"><div id="planZones" style="display:flex;gap:8px;flex-wrap:wrap"></div><div style="flex:1"></div>
     <button class="plan-outil" id="planBtnZoom" onclick="planBasculerZoom()">🔍 Zoom</button>
@@ -814,7 +815,7 @@ input,select,button,textarea{font-family:inherit}
   </div>
 </div>
 
-<div class="version">v.29/11/2026 17:07 — Moule & Smile · Caisse</div>
+<div class="version">v.30/11/2026 11:32 — Moule & Smile · Caisse</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -977,6 +978,10 @@ function switchTab(nom){
   if(nom==='additions') filtrerAdditions();
   if(nom==='stats') chargerStats(filtreStatsJours);
   if(nom==='plan' && typeof planMaj==='function'){planSel=[];planMaj();}
+  // Le plan s'ouvre en plein écran ; on retient l'onglet d'avant pour y revenir avec ✕
+  document.body.classList.toggle('plan-plein', nom==='plan');
+  if(nom!=='plan') window.dernierOngletHorsPlan=nom;
+  window.scrollTo(0,0);
 }
 
 // ============================================================
@@ -3437,6 +3442,14 @@ ${(data.paiements||[]).map(p=>{const m=modePaiementInfo(p.mode);return `<tr><td 
      (tables à débarrasser).
      ============================================================ -->
 <style>
+/* Plan en plein écran : il recouvre l'en-tête et les onglets ; ✕ en haut à droite pour revenir */
+body.plan-plein{overflow:hidden}
+body.plan-plein #tab-plan{position:fixed;inset:0;z-index:500;background:var(--bg-deep,#0B0D12);overflow:auto;padding:12px 12px 20px;-webkit-overflow-scrolling:touch}
+body.plan-plein #tab-plan .status-bar{display:none}
+body.plan-plein #tab-plan .plan-top{padding-right:56px}
+body.plan-plein .plan-cadre:not(.zoom) svg{max-height:calc(100vh - 150px)}
+#planFermerPlein{display:none;position:fixed;top:10px;right:10px;z-index:510;width:44px;height:44px;border-radius:50%;border:1px solid var(--gold);background:var(--ink,#16120A);color:var(--gold);font-size:20px;font-weight:700;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+body.plan-plein #planFermerPlein{display:block}
 #tab-plan .plan-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
 #tab-plan .plan-zbtn{padding:9px 14px;border-radius:999px;border:1px solid var(--gold);background:transparent;color:var(--gold);font-weight:700;font-size:13px;cursor:pointer}
 #tab-plan .plan-zbtn.actif{background:var(--gold);color:var(--ink)}
@@ -3528,6 +3541,9 @@ function planEtatTable(num){
   return {etat:'libre'};
 }
 
+function planQuitterPleinEcran(){
+  switchTab(window.dernierOngletHorsPlan||'commandes');
+}
 function planChoisirZone(z){planZone=z;planSel=[];planMaj();}
 function planBasculerZoom(){planZoom=!planZoom;planMaj();}
 
