@@ -724,6 +724,11 @@ input[type=file]::file-selector-button{background:var(--surface-3);color:var(--t
     🗂️ <strong style="color:var(--gold)">Onglet "Catégories"</strong> (fichiers créés par l'Import de carte IA) : s'il est présent, il fixe les tuiles du client, leurs titres, leurs emojis et leur ordre (ex. 🍕 Pizzas, 🥞 Galettes). Sans cet onglet, les catégories habituelles de Moule & Smile sont utilisées.<br><br>
     ⚠️ <strong style="color:var(--red)">L'import remplace toute la carte.</strong> Utilisez MouleSmile_Carte_Admin.xlsx comme base.
   </div>
+  <div class="section" style="margin-bottom:14px">
+    <h2>📤 Télécharger la carte</h2>
+    <p style="color:#aaa;font-size:12px;margin-bottom:10px">Télécharge la carte actuelle en Excel, dans le même format que l'import (prix, actif, Hiboutik, cuisine, enfant gratuit). Modifiez-la, puis réimportez-la ci-dessous.</p>
+    <button class="import-btn" onclick="exporterCarteEnExcel()">📥 Télécharger MouleSmile_Carte.xlsx</button>
+  </div>
   <div class="import-zone" id="importZone" onclick="document.getElementById('importInput').click()"
     ondragover="event.preventDefault();this.classList.add('dragover')"
     ondragleave="this.classList.remove('dragover')"
@@ -1200,6 +1205,67 @@ function ajouterProduit(){
 }
 
 function handleDrop(e){e.preventDefault();document.getElementById('importZone').classList.remove('dragover');const f=e.dataTransfer.files[0];if(f)handleFile(f);}
+
+function exporterCarteEnExcel(){
+  if(!carte||!carte.categories){showToast('⚠️ Carte non chargée');return;}
+  const nbHib=Object.keys(mappingHiboutik||{}).length;
+  if(!nbHib){showToast('⚠️ Correspondance Hiboutik vide : vérifie Réglages → Correspondance Hiboutik');}
+  const entete=['ID','Catégorie','Sous-catégorie','Nom','Description','Emoji','Prix EUR','Actif (OUI/NON)','Ordre','ID Hiboutik','Cuisine (OUI/NON)','Libellé cuisine','Enfant gratuit'];
+  const lignes=[entete];
+  carte.categories.forEach(cat=>{
+    (cat.produits||[]).forEach((p,idx)=>{
+      const hib=(mappingHiboutik&&mappingHiboutik[p.id])||'';
+      lignes.push([
+        p.id,
+        cat.id,
+        p.subcat||'',
+        p.nom||'',
+        p.desc||'',
+        p.emoji||'',
+        p.prix||0,
+        p.actif===false?'NON':'OUI',
+        idx+1,
+        hib,
+        p.cuisine?'OUI':'NON',
+        p.cuisineLabel||'',
+        p.regleEnfant==='adulte'?'ADULTE':(p.regleEnfant==='gratuit'?'GRATUIT':'')
+      ]);
+    });
+  });
+  const ws=XLSX.utils.aoa_to_sheet(lignes);
+  ws['!cols']=[{wch:14},{wch:14},{wch:14},{wch:28},{wch:30},{wch:6},{wch:9},{wch:12},{wch:7},{wch:12},{wch:14},{wch:16},{wch:14}];
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'Carte');
+  const instr=[
+    ["MODE D'EMPLOI : Carte Moule & Smile"],
+    [""],
+    ["Une ligne = un produit. Ne pas ajouter de colonne, ne pas changer l'ordre des colonnes."],
+    ["L'import REMPLACE toute la carte : tous les produits doivent figurer dans le fichier."],
+    [""],
+    ["Colonne","Contenu","Règle"],
+    ["A  ID","Identifiant unique du produit","Ne JAMAIS changer l'ID d'un produit existant (il relie les photos, réglages et Hiboutik)."],
+    ["B  Catégorie","formules · sauces · softs · bieres · vins_blancs · vins_roses · vins_rouges · cocktails · sangria · desserts · digestifs · chauds","Doit être exactement une de ces valeurs."],
+    ["C  Sous-catégorie","Regroupement facultatif","Vide si non utilisé."],
+    ["D  Nom","Nom affiché au client","Obligatoire."],
+    ["E  Description","Texte sous le nom","Facultatif."],
+    ["F  Emoji","Un emoji","Copier-coller l'emoji."],
+    ["G  Prix EUR","Prix TTC, ex. 12.50 ou 12,50","Pas de symbole €."],
+    ["H  Actif","OUI ou NON","NON = produit masqué pour les clients."],
+    ["I  Ordre","Numéro d'affichage (1, 2, 3...)","Plus petit = affiché en premier."],
+    ["J  ID Hiboutik","Numéro du produit dans Hiboutik","NE PAS EFFACER. Vide = produit non relié à Hiboutik. Se gère aussi dans Réglages → Correspondance Hiboutik."],
+    ["K  Cuisine","OUI ou NON","OUI = affiché sur l'écran cuisine de la caisse."],
+    ["L  Libellé cuisine","Nom de regroupement en cuisine (facultatif)","Ex. Nuggets pour regrouper poulet + poisson."],
+    ["M  Enfant gratuit","ADULTE · GRATUIT · NON (ou vide)","ADULTE = ouvre droit à 1 enfant gratuit. GRATUIT = menu enfant gratuit. Vide = réglage de l'admin conservé."],
+    [""],
+    ["Nouveau produit : choisir un ID unique (ex. re_pizza1), le remplir, puis renseigner la colonne J une fois créé dans Hiboutik."],
+    ["Les familles d'options (sauces, coulis, croquant) ne sont PAS dans ce fichier : elles sont conservées telles quelles à l'import."]
+  ];
+  const wsI=XLSX.utils.aoa_to_sheet(instr);
+  wsI['!cols']=[{wch:22},{wch:60},{wch:70}];
+  XLSX.utils.book_append_sheet(wb,wsI,'INSTRUCTIONS');
+  XLSX.writeFile(wb,'MouleSmile_Carte.xlsx');
+  showToast('✅ Carte téléchargée');
+}
 
 function handleFile(file){
   if(!file)return;
