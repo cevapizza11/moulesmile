@@ -366,7 +366,7 @@ body:has(#bandeauModeTest) .header{padding-top:30px}
 
 <div class="header">
   <h1><span class="brand-mark">M</span>Moule <em>&amp;</em> Smile</h1>
-  <div class="build-mini">v.01/11/2026 18:20</div>
+  <div class="build-mini">v.22/12/2026 16:15</div>
   <div class="header-badges">
     <div id="tableBadge" style="display:none;cursor:pointer" class="table-badge" onclick="ouvrirMaTable()" title="Voir ma table">Table <span id="tableNumHeader"></span></div>
     <div id="pointsBadgeHeader" style="display:none" class="total-badge">🍽️ …</div>
@@ -417,43 +417,39 @@ body:has(#bandeauModeTest) .header{padding-top:30px}
     <input type="number" class="table-input" id="tableInput" placeholder="N° de table" min="1" max="150">
     <button class="btn btn-or" onclick="allerVersCouverts()">Commencer →</button>
     <button class="btn btn-outline" onclick="retrouverCommande()" style="margin-top:4px">🔍 Retrouver ma commande en cours</button>
-    <div id="bannerIOSAjout" style="display:none;background:var(--surface-2);border:1px solid var(--gold);border-radius:12px;padding:14px;margin-top:20px;text-align:left;font-size:13px;color:var(--text-2)">
-      📲 <strong style="color:var(--gold)">Astuce iPhone :</strong> pour être notifié dès qu'un serveur s'occupe de votre commande, ajoutez cette page à votre écran d'accueil : appuyez sur <strong>Partager</strong> (icône carrée avec flèche) puis <strong>"Sur l'écran d'accueil"</strong>.
-    </div>
   </div>
 </div>
 
-<!-- NOMBRE DE COUVERTS -->
+<!-- BOISSONS À TABLE (remplace le nombre de couverts : déjà saisi au placement de la table) -->
 <div class="screen" id="screenCouverts">
   <div class="table-screen">
-    <div class="logo">👥</div>
-    <h2>Vous êtes combien ?</h2>
-    <p>Pour mieux organiser le service</p>
+    <div class="logo">💧</div>
+    <h2>Boissons à table</h2>
+    <p>Facultatif : choisissez une ou deux bouteilles d'eau</p>
     <div class="couverts-compteurs">
       <div class="couverts-ligne">
         <div class="couverts-info">
-          <span class="couverts-emoji">🧑</span>
-          <span class="couverts-label">Adultes</span>
+          <span class="couverts-emoji">🫧</span>
+          <span class="couverts-label">Eau gazeuse 50cl<br><small>2,00 €</small></span>
         </div>
         <div class="couverts-controls">
-          <button class="qty-btn qty-minus" onclick="ajusterCouverts('adultes',-1)">−</button>
-          <span class="couverts-valeur" id="valAdultes">1</span>
-          <button class="qty-btn qty-plus" onclick="ajusterCouverts('adultes',1)">+</button>
+          <button class="qty-btn qty-minus" onclick="majBoisson('b2',-1)">−</button>
+          <span class="couverts-valeur" id="qteBoisson_b2">0</span>
+          <button class="qty-btn qty-plus" onclick="majBoisson('b2',1)">+</button>
         </div>
       </div>
       <div class="couverts-ligne">
         <div class="couverts-info">
-          <span class="couverts-emoji">🧒</span>
-          <span class="couverts-label">Enfants</span>
+          <span class="couverts-emoji">💧</span>
+          <span class="couverts-label">Eau plate 50cl<br><small>2,00 €</small></span>
         </div>
         <div class="couverts-controls">
-          <button class="qty-btn qty-minus" onclick="ajusterCouverts('enfants',-1)">−</button>
-          <span class="couverts-valeur" id="valEnfants">0</span>
-          <button class="qty-btn qty-plus" onclick="ajusterCouverts('enfants',1)">+</button>
+          <button class="qty-btn qty-minus" onclick="majBoisson('b1',-1)">−</button>
+          <span class="couverts-valeur" id="qteBoisson_b1">0</span>
+          <button class="qty-btn qty-plus" onclick="majBoisson('b1',1)">+</button>
         </div>
       </div>
     </div>
-    <div class="couverts-total" id="couvertsTotalAffiche">Total : 1 personne</div>
     <button class="btn btn-or" onclick="validerCouverts()" style="margin-top:16px">Continuer →</button>
   </div>
 </div>
@@ -641,7 +637,7 @@ body:has(#bandeauModeTest) .header{padding-top:30px}
   </div>
 </div>
 
-<div class="version">v.01/11/2026 18:20 — Moule & Smile</div>
+<div class="version">v.22/12/2026 16:15 — Moule & Smile</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -702,7 +698,17 @@ function updateBadgePoints(){
 
 // JETON DE TABLE (sécurité — remplace l'ancienne saisie libre du numéro de table)
 const urlParams=new URLSearchParams(window.location.search);
-const jetonToken=urlParams.get('j');
+// Mémoire du jeton sur cet appareil (3 h) : si la page est ouverte depuis une icône sans ?j=, on reprend la table
+const CLE_JETON_MEMO='jetonMemo';
+let jetonToken=urlParams.get('j');
+try{
+  if(jetonToken){
+    localStorage.setItem(CLE_JETON_MEMO, JSON.stringify({j:jetonToken,t:Date.now()}));
+  } else {
+    const m=JSON.parse(localStorage.getItem(CLE_JETON_MEMO)||'null');
+    if(m && m.j && (Date.now()-m.t)<3*3600*1000) jetonToken=m.j;
+  }
+}catch(e){}
 let jetonEnCours=false; // évite de relancer showScreen('screenCouverts') à chaque tick du listener
 
 // Fin de repas (23/10/2026) : quand la caisse encaisse l'addition, elle ferme le jeton de la table.
@@ -950,15 +956,6 @@ function ecouterNotifications(){
 // iPhone : fonctionne uniquement si la page a été ajoutée à l'écran d'accueil
 // ============================================================
 
-// Détection iPhone Safari pas encore en mode "ajouté à l'écran d'accueil"
-(function afficherBanniereIOSSiUtile(){
-  const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent);
-  const isStandalone=window.navigator.standalone===true || window.matchMedia('(display-mode: standalone)').matches;
-  if(isIOS && !isStandalone){
-    const banner=document.getElementById('bannerIOSAjout');
-    if(banner) banner.style.display='block';
-  }
-})();
 let messagingInstance=null;
 const VAPID_KEY="BJUDhURhwEPhOTUnXdYe6gto9AlKBCdr91A4mXTPAU15C8RirXp29mC_8o8qWPS1MZdtubnRwsRjRtamnCvs-fM";
 
@@ -1094,14 +1091,37 @@ function ajusterCouverts(type,delta){
 }
 
 function majAffichageCouverts(){
+  if(!document.getElementById('valAdultes')) return; // écran couverts retiré : rien à afficher
   document.getElementById('valAdultes').textContent=nbAdultes;
   document.getElementById('valEnfants').textContent=nbEnfants;
   const total=nbAdultes+nbEnfants;
   document.getElementById('couvertsTotalAffiche').textContent='Total : '+total+(total>1?' personnes':' personne');
 }
 
+function trouverProduit(id){
+  if(!carte||!carte.categories) return null;
+  for(const c of carte.categories){
+    const p=(c.produits||[]).find(x=>x.id===id);
+    if(p) return p;
+  }
+  return null;
+}
+function majBoisson(id,delta){
+  const el=document.getElementById('qteBoisson_'+id);
+  let v=(parseInt(el.textContent)||0)+delta;
+  el.textContent=Math.max(0,Math.min(10,v));
+}
+function ajouterBoissonsTable(){
+  ['b2','b1'].forEach(id=>{
+    const n=parseInt(document.getElementById('qteBoisson_'+id).textContent)||0;
+    const p=trouverProduit(id);
+    if(!p) return;
+    for(let i=0;i<n;i++) ajouterPanier(p.id,p.nom,p.desc,p.prix,p.points||0);
+  });
+}
 function validerCouverts(){
-  validerTable(nbAdultes+nbEnfants);
+  ajouterBoissonsTable();
+  validerTable(null); // nombre de couverts déjà connu côté caisse (placement de la table)
 }
 
 function validerTable(couverts){
