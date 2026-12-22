@@ -365,7 +365,7 @@ input[type=file]::file-selector-button{background:var(--surface-3);color:var(--t
   </div>
   <h1>Admin — Moule & Smile</h1>
   <div class="header-right">
-    <span class="build" title="Version déployée">v.16/12/2026 09:02</span>
+    <span class="build" title="Version déployée">v.22/12/2026 16:28</span>
     <button class="save-btn" onclick="sauvegarder()">Publier</button>
   </div>
 </div>
@@ -810,7 +810,7 @@ input[type=file]::file-selector-button{background:var(--surface-3);color:var(--t
   </div>
 </div>
 
-<div class="version">v.16/12/2026 09:02 — Moule & Smile · Console carte</div>
+<div class="version">v.22/12/2026 16:28 — Moule & Smile · Console carte</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -1401,7 +1401,7 @@ function parseRows(rows){
     if(!row||!row[3]||String(row[3]).trim()==='')return;
     const nom=String(row[3]||'').trim();
     if(!nom||nom.toLowerCase()==='nom')return;
-    const id=String(row[0]||'').trim()||'p_'+i;
+    const id=String(row[0]||'').trim()||('p_'+Date.now().toString(36)+'_'+i);
     const cat=String(row[1]||'formules').trim().toLowerCase().replace(/\s+/g,'_').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
     const subcat=String(row[2]||'').trim();
     const desc=String(row[4]||'').trim();
