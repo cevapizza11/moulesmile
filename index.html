@@ -366,7 +366,7 @@ body:has(#bandeauModeTest) .header{padding-top:30px}
 
 <div class="header">
   <h1><span class="brand-mark">M</span>Moule <em>&amp;</em> Smile</h1>
-  <div class="build-mini">v.22/12/2026 16:15</div>
+  <div class="build-mini">v.22/12/2026 16:27</div>
   <div class="header-badges">
     <div id="tableBadge" style="display:none;cursor:pointer" class="table-badge" onclick="ouvrirMaTable()" title="Voir ma table">Table <span id="tableNumHeader"></span></div>
     <div id="pointsBadgeHeader" style="display:none" class="total-badge">🍽️ …</div>
@@ -430,7 +430,7 @@ body:has(#bandeauModeTest) .header{padding-top:30px}
       <div class="couverts-ligne">
         <div class="couverts-info">
           <span class="couverts-emoji">🫧</span>
-          <span class="couverts-label">Eau gazeuse 50cl<br><small>2,00 €</small></span>
+          <span class="couverts-label">Eau gazeuse 50cl<br><small id="prixBoisson_b2">2,00 €</small></span>
         </div>
         <div class="couverts-controls">
           <button class="qty-btn qty-minus" onclick="majBoisson('b2',-1)">−</button>
@@ -441,7 +441,7 @@ body:has(#bandeauModeTest) .header{padding-top:30px}
       <div class="couverts-ligne">
         <div class="couverts-info">
           <span class="couverts-emoji">💧</span>
-          <span class="couverts-label">Eau plate 50cl<br><small>2,00 €</small></span>
+          <span class="couverts-label">Eau plate 50cl<br><small id="prixBoisson_b1">2,00 €</small></span>
         </div>
         <div class="couverts-controls">
           <button class="qty-btn qty-minus" onclick="majBoisson('b1',-1)">−</button>
@@ -637,7 +637,7 @@ body:has(#bandeauModeTest) .header{padding-top:30px}
   </div>
 </div>
 
-<div class="version">v.22/12/2026 16:15 — Moule & Smile</div>
+<div class="version">v.22/12/2026 16:27 — Moule & Smile</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -1090,7 +1090,14 @@ function ajusterCouverts(type,delta){
   majAffichageCouverts();
 }
 
+function majPrixBoissons(){
+  ['b2','b1'].forEach(id=>{
+    const p=trouverProduit(id), el=document.getElementById('prixBoisson_'+id);
+    if(p && el) el.textContent=Number(p.prix).toFixed(2).replace('.',',')+' €';
+  });
+}
 function majAffichageCouverts(){
+  majPrixBoissons(); // prix affiché = prix de la carte (admin)
   if(!document.getElementById('valAdultes')) return; // écran couverts retiré : rien à afficher
   document.getElementById('valAdultes').textContent=nbAdultes;
   document.getElementById('valEnfants').textContent=nbEnfants;
