@@ -381,6 +381,16 @@ body:has(#bandeauModeTest) .header{padding-top:30px}
 }
 body{background:var(--bg);color:var(--text)}
 .theme-btn{background:var(--surface-2);border:1px solid var(--border);border-radius:50%;width:34px;height:34px;font-size:16px;cursor:pointer;margin-right:6px;flex-shrink:0}
+/* Centrage du numéro de table dans la pastille dorée */
+.table-badge{display:inline-flex;align-items:center;justify-content:center;line-height:1;min-height:28px;box-sizing:border-box}
+.theme-btn{display:inline-flex;align-items:center;justify-content:center;line-height:1;padding:0}
+/* Mode clair : bandeau doré avec le nom en noir */
+:root[data-theme="light"] .header{background:#E2BE6A;border-bottom-color:#9A7426}
+:root[data-theme="light"] .header h1,:root[data-theme="light"] .header h1 em{color:#111}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]) .header{background:#E2BE6A;border-bottom-color:#9A7426}
+  :root:not([data-theme="dark"]) .header h1,:root:not([data-theme="dark"]) .header h1 em{color:#111}
+}
 </style>
 </head>
 <body>
@@ -394,7 +404,7 @@ body{background:var(--bg);color:var(--text)}
 
 <div class="header">
   <h1><span class="brand-mark">M</span>Moule <em>&amp;</em> Smile</h1>
-  <div class="build-mini">v.24/12/2026 13:38</div>
+  <div class="build-mini">v.24/12/2026 13:42</div>
   <div class="header-badges">
     <button id="btnTheme" class="theme-btn" onclick="cycleTheme()" title="Affichage : automatique / clair / sombre">🌓</button>
     <div id="tableBadge" style="display:none;cursor:pointer" class="table-badge" onclick="ouvrirMaTable()" title="Voir ma table">Table <span id="tableNumHeader"></span></div>
@@ -679,7 +689,7 @@ body{background:var(--bg);color:var(--text)}
   </div>
 </div>
 
-<div class="version">v.24/12/2026 13:38 — Moule & Smile</div>
+<div class="version">v.24/12/2026 13:42 — Moule & Smile</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
