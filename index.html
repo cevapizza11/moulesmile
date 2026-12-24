@@ -333,7 +333,7 @@ input,select,button,textarea{font-family:inherit}
   box-shadow:0 -20px 60px -20px rgba(0,0,0,.8);animation:monte .3s cubic-bezier(.2,.9,.3,1);
 }
 .modal-box::before,.upsell-box::before{content:"";display:block;width:40px;height:4px;border-radius:4px;background:var(--line-strong);margin:0 auto 16px}
-#modalOption .modal-box::before{display:none}
+.modal-box::before,.upsell-box::before{display:none !important}
 @keyframes monte{from{transform:translateY(30px);opacity:.4}to{transform:none;opacity:1}}
 .modal-box h3,.upsell-box h3{color:var(--text);font-family:var(--font-display);font-weight:400;font-size:26px}
 .modal-item,.upsell-item{background:var(--surface-2);border:1px solid var(--line);border-radius:14px}
@@ -404,7 +404,7 @@ body{background:var(--bg);color:var(--text)}
 
 <div class="header">
   <h1><span class="brand-mark">M</span>Moule <em>&amp;</em> Smile</h1>
-  <div class="build-mini">v.24/12/2026 13:42</div>
+  <div class="build-mini">v.24/12/2026 13:45</div>
   <div class="header-badges">
     <button id="btnTheme" class="theme-btn" onclick="cycleTheme()" title="Affichage : automatique / clair / sombre">🌓</button>
     <div id="tableBadge" style="display:none;cursor:pointer" class="table-badge" onclick="ouvrirMaTable()" title="Voir ma table">Table <span id="tableNumHeader"></span></div>
@@ -689,7 +689,7 @@ body{background:var(--bg);color:var(--text)}
   </div>
 </div>
 
-<div class="version">v.24/12/2026 13:42 — Moule & Smile</div>
+<div class="version">v.24/12/2026 13:45 — Moule & Smile</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
