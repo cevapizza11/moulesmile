@@ -363,17 +363,24 @@ body:has(#bandeauModeTest) .header{padding-top:30px}
   .total-badge{font-size:13px}
 }
 
-/* Mode clair / sombre : suit le réglage du téléphone */
+/* Mode clair / sombre : automatique (téléphone) ou choisi par le client */
 :root{color-scheme:light dark}
 @media (prefers-color-scheme: light){
-  :root{
+  :root:not([data-theme="dark"]){
     --bg:#F6F5F1; --bg-deep:#EDEBE5; --surface:#FFFFFF; --surface-2:#F4F2EE; --surface-3:#E9E6DF;
     --border:#DAD6CC; --line:rgba(0,0,0,.07); --line-strong:rgba(0,0,0,.14);
     --text:#1B1D22; --text-2:#4A4F5C; --muted:#6B7180; --faint:#9AA0AD;
     --gold:#9A7426; --gold-hi:#7A5B1C;
   }
-  body{background:var(--bg);color:var(--text)}
 }
+:root[data-theme="light"]{
+  --bg:#F6F5F1; --bg-deep:#EDEBE5; --surface:#FFFFFF; --surface-2:#F4F2EE; --surface-3:#E9E6DF;
+  --border:#DAD6CC; --line:rgba(0,0,0,.07); --line-strong:rgba(0,0,0,.14);
+  --text:#1B1D22; --text-2:#4A4F5C; --muted:#6B7180; --faint:#9AA0AD;
+  --gold:#9A7426; --gold-hi:#7A5B1C;
+}
+body{background:var(--bg);color:var(--text)}
+.theme-btn{background:var(--surface-2);border:1px solid var(--border);border-radius:50%;width:34px;height:34px;font-size:16px;cursor:pointer;margin-right:6px;flex-shrink:0}
 </style>
 </head>
 <body>
@@ -387,8 +394,9 @@ body:has(#bandeauModeTest) .header{padding-top:30px}
 
 <div class="header">
   <h1><span class="brand-mark">M</span>Moule <em>&amp;</em> Smile</h1>
-  <div class="build-mini">v.24/12/2026 13:45</div>
+  <div class="build-mini">v.24/12/2026 13:38</div>
   <div class="header-badges">
+    <button id="btnTheme" class="theme-btn" onclick="cycleTheme()" title="Affichage : automatique / clair / sombre">🌓</button>
     <div id="tableBadge" style="display:none;cursor:pointer" class="table-badge" onclick="ouvrirMaTable()" title="Voir ma table">Table <span id="tableNumHeader"></span></div>
     <div id="pointsBadgeHeader" style="display:none" class="total-badge">🍽️ …</div>
     <div id="totalBadgeHeader" style="display:none" class="total-badge">🧾 Ma commande : <span id="totalBadgeAmount">0,00 €</span></div>
@@ -671,13 +679,31 @@ body:has(#bandeauModeTest) .header{padding-top:30px}
   </div>
 </div>
 
-<div class="version">v.24/12/2026 13:45 — Moule & Smile</div>
+<div class="version">v.24/12/2026 13:38 — Moule & Smile</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
 <script>
+// Affichage clair / sombre : automatique (téléphone) par défaut, ou choix du client (mémorisé sur l'appareil)
+const CLE_THEME='affichageMode';
+const ICONES_THEME={auto:'🌓',light:'☀️',dark:'🌙'};
+function appliquerTheme(m){
+  const root=document.documentElement;
+  if(m==='light'||m==='dark') root.setAttribute('data-theme',m); else root.removeAttribute('data-theme');
+  const b=document.getElementById('btnTheme'); if(b) b.textContent=ICONES_THEME[m]||'🌓';
+}
+function cycleTheme(){
+  const ordre=['auto','light','dark'];
+  let cur='auto'; try{ cur=localStorage.getItem(CLE_THEME)||'auto'; }catch(e){}
+  const suivant=ordre[(ordre.indexOf(cur)+1)%ordre.length];
+  try{ localStorage.setItem(CLE_THEME,suivant); }catch(e){}
+  appliquerTheme(suivant);
+  showToast(suivant==='auto'?'Affichage : automatique (téléphone)':suivant==='light'?'Affichage : clair':'Affichage : sombre');
+}
+document.addEventListener('DOMContentLoaded',function(){ let m='auto'; try{ m=localStorage.getItem(CLE_THEME)||'auto'; }catch(e){} appliquerTheme(m); });
+
 const firebaseConfig={apiKey:"AIzaSyDUb3LtVsMAq986DgtHwkMBeQFr8A8A2nU",authDomain:"commandemoulesmile.firebaseapp.com",projectId:"commandemoulesmile",storageBucket:"commandemoulesmile.firebasestorage.app",messagingSenderId:"303564394584",appId:"1:303564394584:web:cbde6960f99cac83517a2d"};
 firebase.initializeApp(firebaseConfig);
 const db=firebase.firestore();
