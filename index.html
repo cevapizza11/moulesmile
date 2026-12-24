@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <meta name="theme-color" content="var(--ink)">
 <title>Moule & Smile — Commander</title>
-<meta name="theme-color" content="#0A0C11">
+<meta name="theme-color" content="#0A0C11" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F6F5F1" media="(prefers-color-scheme: light)">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="manifest" href="./manifest.json">
@@ -332,6 +333,7 @@ input,select,button,textarea{font-family:inherit}
   box-shadow:0 -20px 60px -20px rgba(0,0,0,.8);animation:monte .3s cubic-bezier(.2,.9,.3,1);
 }
 .modal-box::before,.upsell-box::before{content:"";display:block;width:40px;height:4px;border-radius:4px;background:var(--line-strong);margin:0 auto 16px}
+#modalOption .modal-box::before{display:none}
 @keyframes monte{from{transform:translateY(30px);opacity:.4}to{transform:none;opacity:1}}
 .modal-box h3,.upsell-box h3{color:var(--text);font-family:var(--font-display);font-weight:400;font-size:26px}
 .modal-item,.upsell-item{background:var(--surface-2);border:1px solid var(--line);border-radius:14px}
@@ -356,12 +358,21 @@ body:has(#bandeauModeTest) .header{padding-top:30px}
 
 /* Responsive téléphone */
 @media (max-width:480px){
-  .product-card{flex-wrap:wrap}
-  .product-card .photo{width:100%;height:auto;max-height:200px;object-fit:cover}
   .panier-item{flex-wrap:wrap;gap:6px}
   .modal-box{width:calc(100% - 32px);max-width:none;box-sizing:border-box}
   .total-badge{font-size:13px}
-  img{max-width:100%;height:auto}
+}
+
+/* Mode clair / sombre : suit le réglage du téléphone */
+:root{color-scheme:light dark}
+@media (prefers-color-scheme: light){
+  :root{
+    --bg:#F6F5F1; --bg-deep:#EDEBE5; --surface:#FFFFFF; --surface-2:#F4F2EE; --surface-3:#E9E6DF;
+    --border:#DAD6CC; --line:rgba(0,0,0,.07); --line-strong:rgba(0,0,0,.14);
+    --text:#1B1D22; --text-2:#4A4F5C; --muted:#6B7180; --faint:#9AA0AD;
+    --gold:#9A7426; --gold-hi:#7A5B1C;
+  }
+  body{background:var(--bg);color:var(--text)}
 }
 </style>
 </head>
@@ -376,11 +387,11 @@ body:has(#bandeauModeTest) .header{padding-top:30px}
 
 <div class="header">
   <h1><span class="brand-mark">M</span>Moule <em>&amp;</em> Smile</h1>
-  <div class="build-mini">v.24/12/2026 13:07</div>
+  <div class="build-mini">v.24/12/2026 13:45</div>
   <div class="header-badges">
     <div id="tableBadge" style="display:none;cursor:pointer" class="table-badge" onclick="ouvrirMaTable()" title="Voir ma table">Table <span id="tableNumHeader"></span></div>
     <div id="pointsBadgeHeader" style="display:none" class="total-badge">🍽️ …</div>
-    <div id="totalBadgeHeader" style="display:none" class="total-badge">🧾 Ma commande : <span id="totalBadgeAmount">0,00 €</span> ›</div>
+    <div id="totalBadgeHeader" style="display:none" class="total-badge">🧾 Ma commande : <span id="totalBadgeAmount">0,00 €</span></div>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -453,7 +464,7 @@ body:has(#bandeauModeTest) .header{padding-top:30px}
       <div class="couverts-ligne">
         <div class="couverts-info">
           <span class="couverts-emoji">🫧</span>
-          <span class="couverts-label">Eau gazeuse 50cl<br><small id="prixBoisson_b2">2,00 €</small></span>
+          <span class="couverts-label">Eau gazeuse 1L<br><small id="prixBoisson_b2">2,00 €</small></span>
         </div>
         <div class="couverts-controls">
           <button class="qty-btn qty-minus" onclick="majBoisson('b2',-1)">−</button>
@@ -464,7 +475,7 @@ body:has(#bandeauModeTest) .header{padding-top:30px}
       <div class="couverts-ligne">
         <div class="couverts-info">
           <span class="couverts-emoji">💧</span>
-          <span class="couverts-label">Eau plate 50cl<br><small id="prixBoisson_b1">2,00 €</small></span>
+          <span class="couverts-label">Eau plate 1L<br><small id="prixBoisson_b1">2,00 €</small></span>
         </div>
         <div class="couverts-controls">
           <button class="qty-btn qty-minus" onclick="majBoisson('b1',-1)">−</button>
@@ -482,7 +493,7 @@ body:has(#bandeauModeTest) .header{padding-top:30px}
   <div class="sec-title">Que souhaitez-vous commander&nbsp;?</div>
   <div class="sec-sub">Choisissez une catégorie</div>
   <div class="tuiles-grid" id="tuilesGrid"></div>
-  <button class="btn btn-outline" onclick="appelerServeur()" style="margin-top:20px">🙋 Appeler un serveur</button>
+  <button class="btn btn-outline" id="btnAppelServeur" onclick="appelerServeur()" style="margin-top:20px">🙋 Appeler un serveur</button>
   <button class="btn btn-rouge" onclick="intercepterAddition()" style="margin-top:8px">🧾 Demander l'addition</button>
 </div>
 
@@ -660,7 +671,7 @@ body:has(#bandeauModeTest) .header{padding-top:30px}
   </div>
 </div>
 
-<div class="version">v.24/12/2026 13:07 — Moule & Smile</div>
+<div class="version">v.24/12/2026 13:45 — Moule & Smile</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -1663,7 +1674,6 @@ function renderRecapCommandesEnvoyees(cible){
       ${cmd.items.map(item=>`
         <div class="recap-item">
           <span>${item.nom}</span>
-          <span>${item.prix===0?'Inclus':item.prix.toFixed(2).replace('.',',')+' €'}</span>
         </div>`).join('')}
     </div>`).join('')+`
     <div class="recap-total-row">
@@ -1751,8 +1761,21 @@ function ignorerSuggestionFormule(){
 // ============================================================
 // APPEL SERVEUR
 // ============================================================
+// Attente de 5 min après un appel (par table, mémorisée sur l'appareil)
+const DELAI_SERVEUR_MS=5*60*1000;
+function cleServeur(){ return 'appelServeurFin_'+(jetonToken||tableNum||''); }
+function finAttenteServeur(){ try{ return +localStorage.getItem(cleServeur())||0; }catch(e){ return 0; } }
+function majBoutonAppelServeur(){
+  const b=document.getElementById('btnAppelServeur'); if(!b) return;
+  const attente=finAttenteServeur()>Date.now();
+  b.disabled=attente;
+  b.textContent=attente?'⏳ Serveur prévenu — merci de patienter':'🙋 Appeler un serveur';
+  b.style.opacity=attente?'0.6':'1';
+}
+setInterval(majBoutonAppelServeur,5000);
 async function appelerServeur(){
   if(!tableNum){showToast('⚠️ Aucune table sélectionnée');return;}
+  if(finAttenteServeur()>Date.now()){showToast('⏳ Un serveur est déjà prévenu, merci de patienter encore un peu.');return;}
   try{
     await db.collection('alertes').add({
       type:'serveur',
@@ -1762,7 +1785,9 @@ async function appelerServeur(){
       timestamp:firebase.firestore.FieldValue.serverTimestamp(),
       statut:'nouvelle'
     });
-    showToast('🙋 Un serveur a été prévenu !');
+    try{ localStorage.setItem(cleServeur(), String(Date.now()+DELAI_SERVEUR_MS)); }catch(e){}
+    majBoutonAppelServeur();
+    showToast('🙋 Un serveur a été prévenu ! Merci de patienter, il arrive.');
   }catch(e){
     showToast('❌ Erreur — réessayez');
   }
@@ -2219,7 +2244,7 @@ function ouvrirMaTable(){
   const pz=document.getElementById('maTablePanier');
   if(panier.length){
     const tot=panier.reduce((a,p)=>a+p.prix,0);
-    pz.innerHTML='<div class="recap-titre">🛒 Pas encore envoyé</div><div class="recap-groupe">'+panier.map(p=>`<div class="recap-item"><span>${p.nom}</span><span>${p.prix===0?'Inclus':fmt(p.prix)}</span></div>`).join('')+`<div class="recap-item" style="font-weight:bold;color:var(--gold)"><span>Panier</span><span>${fmt(tot)}</span></div></div>`;
+    pz.innerHTML='<div class="recap-titre">🛒 Pas encore envoyé</div><div class="recap-groupe">'+panier.map(p=>`<div class="recap-item"><span>${p.nom}</span></div>`).join('')+`<div class="recap-item" style="font-weight:bold;color:var(--gold)"><span>Panier</span><span>${fmt(tot)}</span></div></div>`;
   } else pz.innerHTML='';
   document.getElementById('maTableBtnPanier').style.display=panier.length?'block':'none';
   renderRecapCommandesEnvoyees('maTableRecap');
