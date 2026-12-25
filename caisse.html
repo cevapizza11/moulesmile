@@ -509,7 +509,7 @@ input,select,button,textarea{font-family:inherit}
 
 <!-- HEADER -->
 <div class="header">
-  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.30/11/2026 12:16</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
+  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.25/12/2026 21:20</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
   <div class="stats-row">
     <div class="stat"><div class="num" id="statNouv">0</div><div class="lbl">Nouvelles</div></div>
     <div class="stat"><div class="num" id="statAdd">0</div><div class="lbl">Additions</div></div>
@@ -817,7 +817,7 @@ input,select,button,textarea{font-family:inherit}
   </div>
 </div>
 
-<div class="version">v.30/11/2026 12:16 — Moule & Smile · Caisse</div>
+<div class="version">v.25/12/2026 21:20 — Moule & Smile · Caisse</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -3638,13 +3638,28 @@ function planOuvrirInfo(num,e){
       `<div class="plan-info-l"><span>Jeton</span><b>n°${planEsc(j.numero)}</b></div>`+
       `<div class="plan-info-l"><span>Couverts</span><b>${j.couverts?planEsc(j.couverts):'—'}</b></div>`+
       `<div class="plan-info-l"><span>Arrivée</span><b>${d?d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+' ('+Math.max(0,Math.round((Date.now()-d.getTime())/60000))+' min)':'—'}</b></div>`+
-      `<div class="plan-info-l"><span>Addition en cours</span><b>${add&&typeof add.total==='number'?add.total.toFixed(2).replace('.',',')+' €':'aucune commande'}</b></div>`+
+      `<div class="plan-info-l" ${add&&add.commandes&&add.commandes.length?`style="cursor:pointer" onclick="planDetailAddition(${Number(j.table)})"`:''}><span>Addition en cours${add&&add.commandes&&add.commandes.length?' ▸':''}</span><b>${add&&typeof add.total==='number'?add.total.toFixed(2).replace('.',',')+' €':'aucune commande'}</b></div>`+
       (e.etat==='addition'?`<div class="plan-info-l"><span>🔔 Addition demandée</span><b>${e.retard?'⏰ en retard':'oui'}</b></div>`:'');
     btns.innerHTML=
       `<button class="plan-btn" style="background:var(--gold);color:var(--ink)" onclick="planFermer('modalPlanInfo');switchTab('additions')">🧾 Aller aux additions</button>`+
       `<button class="plan-btn" style="background:#2A6FB5;color:#fff" onclick="planReimprimer('${planEsc(j.id)}')">🖨️ Réimprimer le jeton</button>`;
   }
   document.getElementById('modalPlanInfo').classList.add('visible');
+}
+
+// Détail des commandes de la table (tap sur « Addition en cours »)
+function planDetailAddition(num){
+  const add=allAdditions['table_'+num];
+  const titre=document.getElementById('piTitre'),corps=document.getElementById('piCorps'),btns=document.getElementById('piBoutons');
+  if(!add||!add.commandes||!add.commandes.length){ showToast('Aucune commande pour cette table'); return; }
+  titre.textContent=`🧾 Table ${num} — détail des commandes`;
+  corps.innerHTML=add.commandes.map(c=>`
+    <div style="border-bottom:1px solid var(--border);padding:8px 0">
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:4px"><span>🕐 ${planEsc(c.heure||'--:--')}</span><span>${Number(c.total||0).toFixed(2).replace('.',',')} €</span></div>
+      ${(c.items||[]).map(it=>`<div class="plan-info-l" style="padding:3px 0"><span>${planEsc(it.nom||'')}</span><b>${it.prix===0?'Inclus':(typeof it.prix==='number'?it.prix.toFixed(2).replace('.',',')+' €':'')}</b></div>`).join('')}
+    </div>`).join('')+
+    `<div class="plan-info-l" style="margin-top:8px"><span>Total</span><b>${Number(add.total||0).toFixed(2).replace('.',',')} €</b></div>`;
+  btns.innerHTML=`<button class="plan-btn" style="background:var(--surface-3);color:var(--text)" onclick="planOuvrirInfo(${num},planEtatTable(${num}))">← Retour</button>`;
 }
 
 function planFermer(id){document.getElementById(id).classList.remove('visible');}
