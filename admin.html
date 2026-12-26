@@ -365,7 +365,7 @@ input[type=file]::file-selector-button{background:var(--surface-3);color:var(--t
   </div>
   <h1>Admin — Moule & Smile</h1>
   <div class="header-right">
-    <span class="build" title="Version déployée">v.22/12/2026 16:28</span>
+    <span class="build" title="Version déployée">v.26/12/2026 16:20</span>
     <button class="save-btn" onclick="sauvegarder()">Publier</button>
   </div>
 </div>
@@ -810,7 +810,7 @@ input[type=file]::file-selector-button{background:var(--surface-3);color:var(--t
   </div>
 </div>
 
-<div class="version">v.22/12/2026 16:28 — Moule & Smile · Console carte</div>
+<div class="version">v.26/12/2026 16:20 — Moule & Smile · Console carte</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -1210,7 +1210,7 @@ function exporterCarteEnExcel(){
   if(!carte||!carte.categories){showToast('⚠️ Carte non chargée');return;}
   const nbHib=Object.keys(mappingHiboutik||{}).length;
   if(!nbHib){showToast('⚠️ Correspondance Hiboutik vide : vérifie Réglages → Correspondance Hiboutik');}
-  const entete=['ID','Catégorie','Sous-catégorie','Nom','Description','Emoji','Prix EUR','Actif (OUI/NON)','Ordre','ID Hiboutik','Cuisine (OUI/NON)','Libellé cuisine','Enfant gratuit'];
+  const entete=['ID','Catégorie','Sous-catégorie','Nom','Description','Emoji','Prix EUR','Actif (OUI/NON)','Ordre','ID Hiboutik','Cuisine (OUI/NON)','Libellé cuisine','Enfant gratuit','Nom EN','Description EN','Nom DE','Description DE','Nom ES','Description ES'];
   const lignes=[entete];
   carte.categories.forEach(cat=>{
     (cat.produits||[]).forEach((p,idx)=>{
@@ -1228,12 +1228,15 @@ function exporterCarteEnExcel(){
         hib,
         p.cuisine?'OUI':'NON',
         p.cuisineLabel||'',
-        p.regleEnfant==='adulte'?'ADULTE':(p.regleEnfant==='gratuit'?'GRATUIT':'')
+        p.regleEnfant==='adulte'?'ADULTE':(p.regleEnfant==='gratuit'?'GRATUIT':''),
+        (p.trad&&p.trad.en&&p.trad.en.nom)||'',(p.trad&&p.trad.en&&p.trad.en.desc)||'',
+        (p.trad&&p.trad.de&&p.trad.de.nom)||'',(p.trad&&p.trad.de&&p.trad.de.desc)||'',
+        (p.trad&&p.trad.es&&p.trad.es.nom)||'',(p.trad&&p.trad.es&&p.trad.es.desc)||''
       ]);
     });
   });
   const ws=XLSX.utils.aoa_to_sheet(lignes);
-  ws['!cols']=[{wch:14},{wch:14},{wch:14},{wch:28},{wch:30},{wch:6},{wch:9},{wch:12},{wch:7},{wch:12},{wch:14},{wch:16},{wch:14}];
+  ws['!cols']=[{wch:14},{wch:14},{wch:14},{wch:28},{wch:30},{wch:6},{wch:9},{wch:12},{wch:7},{wch:12},{wch:14},{wch:16},{wch:14},{wch:24},{wch:28},{wch:24},{wch:28},{wch:24},{wch:28}];
   const wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb,ws,'Carte');
   const instr=[
@@ -1256,6 +1259,7 @@ function exporterCarteEnExcel(){
     ["K  Cuisine","OUI ou NON","OUI = affiché sur l'écran cuisine de la caisse."],
     ["L  Libellé cuisine","Nom de regroupement en cuisine (facultatif)","Ex. Nuggets pour regrouper poulet + poisson."],
     ["M  Enfant gratuit","ADULTE · GRATUIT · NON (ou vide)","ADULTE = ouvre droit à 1 enfant gratuit. GRATUIT = menu enfant gratuit. Vide = réglage de l'admin conservé."],
+    ["N à S  Traductions","Nom et description en anglais (EN), allemand (DE) et espagnol (ES)","Facultatif. Vide = le client voit le texte français."],
     [""],
     ["Nouveau produit : choisir un ID unique (ex. re_pizza1), le remplir, puis renseigner la colonne J une fois créé dans Hiboutik."],
     ["Les familles d'options (sauces, coulis, croquant) ne sont PAS dans ce fichier : elles sont conservées telles quelles à l'import."]
@@ -1415,7 +1419,13 @@ function parseRows(rows){
     // Colonne M facultative « Enfant gratuit » : ADULTE / GRATUIT / NON (vide = réglage de l'admin conservé)
     const regleXl=String(row[12]||'').trim().toUpperCase();
     const cuisineLabelXl=String(row[11]||'').trim();
-    produits.push({id,cat,subcat,nom,desc,emoji,prix,actif,ordre,idHiboutik,cuisineXl,cuisineLabelXl,regleXl});
+    // Colonnes N..S facultatives : traductions EN / DE / ES du nom et de la description
+    const trad={};
+    [['en',13],['de',15],['es',17]].forEach(([l,c])=>{
+      const tn=String(row[c]||'').trim(), td=String(row[c+1]||'').trim();
+      if(tn||td) trad[l]={nom:tn,desc:td};
+    });
+    produits.push({id,cat,subcat,nom,desc,emoji,prix,actif,ordre,idHiboutik,cuisineXl,cuisineLabelXl,regleXl,trad:Object.keys(trad).length?trad:null});
   });
   if(!produits.length){showToast('⚠️ Aucun produit trouvé');return;}
   importedData=produits;
@@ -1449,7 +1459,7 @@ function confirmerImport(){
   // Conserver les réglages faits dans l'admin : l'Excel ne contient NI la photo, NI les points repas
   // employé, NI le réglage "Afficher en cuisine" — sans ça, un réimport (même pour juste changer un
   // prix) les effacerait tous. On les retrouve via l'ID produit, qui ne change pas d'un import à l'autre.
-  const CHAMPS_ADMIN=['photo','points','cuisine','cuisineLabel','regleEnfant'];
+  const CHAMPS_ADMIN=['photo','points','cuisine','cuisineLabel','regleEnfant','trad'];
   const reglagesExistants={};
   if(carte&&carte.categories){
     carte.categories.forEach(c=>(c.produits||[]).forEach(p=>{
@@ -1462,6 +1472,8 @@ function confirmerImport(){
     const item={id:p.id,nom:p.nom,desc:p.desc,emoji:p.emoji,prix:p.prix,actif:p.actif};
     if(p.subcat) item.subcat=p.subcat;
     Object.assign(item,reglagesExistants[p.id]||{});
+    // Traductions : celles du fichier si elles sont remplies, sinon celles déjà enregistrées
+    if(p.trad) item.trad=p.trad;
     // Excel : colonne K « Cuisine » = OUI → affiché en cuisine ; NON → retiré ; vide → réglage de l'admin conservé
     if(p.cuisineXl==='OUI'){
       item.cuisine=true;
