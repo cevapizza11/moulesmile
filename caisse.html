@@ -509,7 +509,7 @@ input,select,button,textarea{font-family:inherit}
 
 <!-- HEADER -->
 <div class="header">
-  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.25/12/2026 21:20</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
+  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.26/12/2026 10:30</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
   <div class="stats-row">
     <div class="stat"><div class="num" id="statNouv">0</div><div class="lbl">Nouvelles</div></div>
     <div class="stat"><div class="num" id="statAdd">0</div><div class="lbl">Additions</div></div>
@@ -817,7 +817,7 @@ input,select,button,textarea{font-family:inherit}
   </div>
 </div>
 
-<div class="version">v.25/12/2026 21:20 — Moule & Smile · Caisse</div>
+<div class="version">v.26/12/2026 10:30 — Moule & Smile · Caisse</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -965,6 +965,15 @@ function showToast(msg){
 // ============================================================
 // NAVIGATION ONGLETS
 // ============================================================
+// Ouverture directe d'un onglet par l'adresse (ajouté le 26/12/2026) : caisse.html#plan ouvre le plan de salle.
+// Sert au widget iPhone « Restaurant en direct » : toucher le nombre de tables ouvre le plan.
+function ongletDepuisAdresse(){
+  const nom=(location.hash||'').replace('#','').trim();
+  if(nom && document.getElementById('tab-'+nom) && document.getElementById('tab-btn-'+nom)) switchTab(nom);
+}
+window.addEventListener('hashchange',ongletDepuisAdresse);
+document.addEventListener('DOMContentLoaded',()=>setTimeout(ongletDepuisAdresse,0));
+
 function switchTab(nom){
   // Masquer tous les contenus
   document.querySelectorAll('.tab-content').forEach(el=>el.classList.remove('actif'));
