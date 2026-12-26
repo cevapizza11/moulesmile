@@ -386,6 +386,9 @@ input,select,button,textarea{font-family:inherit}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(226,190,106,.35)}50%{box-shadow:0 0 0 8px rgba(226,190,106,0)}}
 .cmd-table{font-weight:700;color:var(--gold-hi);letter-spacing:-.3px}
 .cmd-heure{background:var(--surface-3);color:var(--text-2);font-weight:600;font-variant-numeric:tabular-nums}
+.cmd-chrono{display:inline-block;margin-top:3px;padding:2px 9px;border-radius:20px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;background:var(--surface-3);color:var(--text)}
+.cmd-chrono.rouge{background:#F07575;color:#16120A;animation:chronoRouge 1.2s infinite}
+@keyframes chronoRouge{50%{background:#B83A3A;color:#fff}}
 .cmd-item-row{border-bottom:1px solid var(--line);color:var(--text)}
 .cmd-total{border-top:1px solid var(--line);color:var(--gold-hi);font-variant-numeric:tabular-nums}
 .btn-vu{background:var(--green-bg);color:var(--green);border:1px solid rgba(63,209,138,.3);border-radius:10px;font-weight:700}
@@ -509,7 +512,7 @@ input,select,button,textarea{font-family:inherit}
 
 <!-- HEADER -->
 <div class="header">
-  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.26/12/2026 10:45</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
+  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.26/12/2026 11:15</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
   <div class="stats-row">
     <div class="stat"><div class="num" id="statNouv">0</div><div class="lbl">Nouvelles</div></div>
     <div class="stat"><div class="num" id="statAdd">0</div><div class="lbl">Additions</div></div>
@@ -713,7 +716,7 @@ input,select,button,textarea{font-family:inherit}
     <button class="plan-outil" onclick="planRevenirDefaut()">↺ Plan par défaut</button></div>
   <div class="plan-compteurs" id="planCompteurs"></div>
   <div class="plan-cadre" id="planCadre"></div>
-  <div class="plan-legende"><span><i style="background:#E9EAEE"></i>Libre</span><span><i style="background:#F0954A"></i>Occupée (jeton actif)</span><span><i style="background:#F07575"></i>Addition demandée</span><span><i style="background:#A98BFA"></i>À débarrasser (encaissée)</span><span><i style="background:#FFD23F"></i>Commande pas encore « Vu » depuis plus de <b id="planSeuilTxt">10</b> min</span><span><i style="background:transparent;border:2px solid #E2BE6A"></i>Sélectionnée</span></div>
+  <div class="plan-legende"><span><i style="background:#E9EAEE"></i>Libre</span><span><i style="background:#F0954A"></i>Occupée (jeton actif)</span><span><i style="background:#F07575"></i>Addition demandée</span><span><i style="background:#A98BFA"></i>À débarrasser (encaissée)</span><span><i style="background:#FFD23F"></i>Commande pas encore « Vu » depuis plus de <b id="planSeuilTxt">10</b> min</span><a href="admin.html" style="color:var(--gold);text-decoration:none">⚙️ Délais réglables dans l'admin</a><span><i style="background:transparent;border:2px solid #E2BE6A"></i>Sélectionnée</span></div>
   <div style="font-size:11px;color:var(--muted)" id="planSource"></div>
   <div class="plan-barre" id="planBarre"><div class="txt" id="planBarreTxt"></div>
     <button class="btn-annuler-modal" onclick="planAnnulerSelection()">Annuler</button>
@@ -817,7 +820,7 @@ input,select,button,textarea{font-family:inherit}
   </div>
 </div>
 
-<div class="version">v.26/12/2026 10:45 — Moule & Smile · Caisse</div>
+<div class="version">v.26/12/2026 11:15 — Moule & Smile · Caisse</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -909,6 +912,11 @@ db.collection('config').doc('carte_v2').onSnapshot(doc=>{
   carteSauces=(famillesOptions.sauce&&famillesOptions.sauce.options||[]).filter(o=>o.actif);
   carteFamillesOptions=famillesOptions;
   carteCapacite=(doc.exists && doc.data().capaciteSalle)||{salle:0,terrasse:0,terrasseOuverte:false};
+  // Délais d'attente réglés dans l'admin (Réglages › Délais d'attente) ; sinon 5 / 10 / 5 min
+  const dl=(doc.exists && doc.data().delaisAttente)||{}, minutes=(v,d)=>(Number(v)>=1&&Number(v)<=120)?Math.round(Number(v)):d;
+  SEUIL_CHRONO_MINUTES=minutes(dl.chrono,5); SEUIL_SERVICE_MINUTES=minutes(dl.plan,10); SEUIL_ALERTE_MINUTES=minutes(dl.addition,5);
+  if(typeof majChronos==='function') majChronos();
+  if(typeof planMaj==='function' && document.getElementById('tab-plan')) planMaj();
   // Produits à afficher dans l'onglet Cuisine (cochés dans l'admin) : id produit → libellé de regroupement
   const cuisine={};
   ((doc.exists&&doc.data().categories)||[]).forEach(cat=>(cat.produits||[]).forEach(p=>{
@@ -961,6 +969,25 @@ function showToast(msg){
   t.classList.add('show');
   setTimeout(()=>t.classList.remove('show'),2500);
 }
+
+// ============================================================
+// CHRONO DES NOUVELLES COMMANDES (ajouté le 26/12/2026)
+// Sur chaque commande pas encore « Vu » (onglets Commandes et 2 couverts) : temps écoulé depuis la commande,
+// mis à jour chaque seconde. Il passe au rouge à partir de SEUIL_CHRONO_MINUTES et disparaît dès qu'on touche « ✓ Vu → Addition ».
+// ============================================================
+var SEUIL_CHRONO_MINUTES=5; // réglable dans l'admin › Réglages › Délais d'attente (5 par défaut)
+function chronoCommande(cmd){
+  if(cmd.statut!=='nouvelle' || !cmd.timestamp || !cmd.timestamp.toMillis) return '';
+  return `<div class="cmd-chrono" data-depuis="${cmd.timestamp.toMillis()}">⏱ 0:00</div>`;
+}
+function majChronos(){
+  document.querySelectorAll('.cmd-chrono[data-depuis]').forEach(el=>{
+    const s=Math.max(0,Math.floor((Date.now()-Number(el.dataset.depuis))/1000)), m=Math.floor(s/60);
+    el.textContent='⏱ '+m+':'+String(s%60).padStart(2,'0');
+    el.classList.toggle('rouge', m>=SEUIL_CHRONO_MINUTES);
+  });
+}
+setInterval(majChronos,1000);
 
 // ============================================================
 // NAVIGATION ONGLETS
@@ -2027,7 +2054,7 @@ window.onload=function(){setTimeout(()=>{window.print();setTimeout(()=>window.cl
 // ============================================================
 // ALERTE — TABLE EN ATTENTE D'ENCAISSEMENT DEPUIS TROP LONGTEMPS
 // ============================================================
-const SEUIL_ALERTE_MINUTES=5; // Modifiez ce chiffre si besoin
+var SEUIL_ALERTE_MINUTES=5; // réglable dans l'admin › Réglages › Délais d'attente (5 par défaut)
 let dernierBeepRetard=0;
 
 function minutesDepuis(timestamp){
@@ -2172,7 +2199,7 @@ function renderCommandes(){
       <div class="cmd-header">
         <div class="cmd-table">${libelleTable(cmd.table)} ${estDeux?'<span class="badge-prio">👥 2 pers.</span>':''}</div>
         <div class="cmd-meta">
-          <div class="cmd-heure">🕐 ${cmd.heure||'--:--'}</div>
+          <div class="cmd-heure">🕐 ${cmd.heure||'--:--'}</div>${chronoCommande(cmd)}
           <div class="cmd-statut" style="color:${statutColors[cmd.statut]||'var(--muted)'}">${statutLabels[cmd.statut]||''}</div>
         </div>
       </div>
@@ -2221,7 +2248,7 @@ function renderCommandesDeux(){
         <div class="cmd-header">
           <div class="cmd-table">Table ${cmd.table} <span class="badge-prio">👥 2 pers.</span></div>
           <div class="cmd-meta">
-            <div class="cmd-heure">🕐 ${cmd.heure||'--:--'}</div>
+            <div class="cmd-heure">🕐 ${cmd.heure||'--:--'}</div>${chronoCommande(cmd)}
             <div class="cmd-statut" style="color:${statutColors[cmd.statut]||'var(--muted)'}">${statutLabels[cmd.statut]||''}</div>
           </div>
         </div>
@@ -3542,7 +3569,7 @@ function planTablesDuJeton(j){
 
 // Commande en attente (ajouté le 26/12/2026) : une commande de la table est encore « nouvelle »
 // (personne n'a touché « ✓ Vu → Addition ») depuis plus de SEUIL_SERVICE_MINUTES → la table passe en jaune et clignote.
-const SEUIL_SERVICE_MINUTES=10; // Modifiez ce chiffre si besoin
+var SEUIL_SERVICE_MINUTES=10; // réglable dans l'admin › Réglages › Délais d'attente (10 par défaut)
 function planCommandeEnAttente(j){
   const tables=planTablesDuJeton(j);let plusVieille=null;
   Object.values(allCommandes).forEach(c=>{

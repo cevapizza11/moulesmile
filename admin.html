@@ -365,7 +365,7 @@ input[type=file]::file-selector-button{background:var(--surface-3);color:var(--t
   </div>
   <h1>Admin — Moule & Smile</h1>
   <div class="header-right">
-    <span class="build" title="Version déployée">v.22/12/2026 16:28</span>
+    <span class="build" title="Version déployée">v.26/12/2026 11:15</span>
     <button class="save-btn" onclick="sauvegarder()">Publier</button>
   </div>
 </div>
@@ -642,6 +642,27 @@ input[type=file]::file-selector-button{background:var(--surface-3);color:var(--t
   </div>
 
   <div class="section" style="margin-top:14px">
+    <h2>⏱️ Délais d'attente (caisse)</h2>
+    <div style="color:var(--muted);font-size:12px;margin-bottom:12px">En minutes, de 1 à 120. La caisse les prend en compte tout de suite. Les 3 seuils surveillés :<br>
+      • <b>Chrono des nouvelles commandes</b> : le chrono passe au rouge (onglets Commandes et 2 couverts) tant que personne n'a touché « ✓ Vu → Addition ».<br>
+      • <b>Table en attente sur le plan</b> : la table passe en jaune clignotant si une de ses commandes n'est pas « Vu ».<br>
+      • <b>Addition demandée</b> : bandeau rouge, bip et table qui clignote quand l'addition attend d'être encaissée.</div>
+    <div class="form-group" style="margin-bottom:12px">
+      <label style="font-size:11px;color:var(--muted);font-weight:bold;display:block;margin-bottom:4px">Chrono des nouvelles commandes — rouge au bout de (min)</label>
+      <input type="number" id="delaiChrono" min="1" max="120" inputmode="numeric" placeholder="5" style="width:100%;background:var(--surface-2);border:1px solid var(--gold);border-radius:8px;color:var(--text);padding:10px;font-size:13px" onchange="majDelais()">
+    </div>
+    <div class="form-group" style="margin-bottom:12px">
+      <label style="font-size:11px;color:var(--muted);font-weight:bold;display:block;margin-bottom:4px">Table en attente sur le plan — jaune au bout de (min)</label>
+      <input type="number" id="delaiPlan" min="1" max="120" inputmode="numeric" placeholder="10" style="width:100%;background:var(--surface-2);border:1px solid var(--gold);border-radius:8px;color:var(--text);padding:10px;font-size:13px" onchange="majDelais()">
+    </div>
+    <div class="form-group" style="margin-bottom:12px">
+      <label style="font-size:11px;color:var(--muted);font-weight:bold;display:block;margin-bottom:4px">Addition demandée non encaissée — alerte au bout de (min)</label>
+      <input type="number" id="delaiAddition" min="1" max="120" inputmode="numeric" placeholder="5" style="width:100%;background:var(--surface-2);border:1px solid var(--gold);border-radius:8px;color:var(--text);padding:10px;font-size:13px" onchange="majDelais()">
+    </div>
+    <a href="caisse.html#plan" target="_blank" style="display:inline-block;margin-top:4px;color:var(--gold);font-size:13px;font-weight:bold;text-decoration:none">🗺️ Ouvrir le plan de la caisse ›</a>
+  </div>
+
+  <div class="section" style="margin-top:14px">
     <h2>🔗 Correspondance Hiboutik</h2>
     <div style="color:var(--muted);font-size:12px;margin-bottom:10px">Associe chaque produit de la carte <u>et chaque option (sauce, croquant, coulis...)</u> à son ID Hiboutik (visible dans l'URL de sa fiche produit). Vide = non transmis à Hiboutik lors de l'encaissement.</div>
 
@@ -810,7 +831,7 @@ input[type=file]::file-selector-button{background:var(--surface-3);color:var(--t
   </div>
 </div>
 
-<div class="version">v.22/12/2026 16:28 — Moule & Smile · Console carte</div>
+<div class="version">v.26/12/2026 11:15 — Moule & Smile · Console carte</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -1502,6 +1523,7 @@ function confirmerImport(){
     newCarte.categoriesSuggestionAddition=carte.categoriesSuggestionAddition;
     newCarte.consignesCuisine=carte.consignesCuisine;
     newCarte.capaciteSalle=carte.capaciteSalle;
+    newCarte.delaisAttente=carte.delaisAttente; // réglage « Délais d'attente » de la caisse, jamais écrasé par l'import
     newCarte.menuAdoOptions=carte.menuAdoOptions;
     newCarte.boissonsMenu=carte.boissonsMenu;
     newCarte.enfantMenu=carte.enfantMenu;
@@ -1976,6 +1998,10 @@ function renderReglages(){
   document.getElementById('capaciteSalle').value=carte.capaciteSalle.salle||'';
   document.getElementById('capaciteTerrasse').value=carte.capaciteSalle.terrasse||'';
   document.getElementById('terrasseOuverteToggle').checked=carte.capaciteSalle.terrasseOuverte===true;
+  const dl=carte.delaisAttente||{};
+  document.getElementById('delaiChrono').value=dl.chrono||5;
+  document.getElementById('delaiPlan').value=dl.plan||10;
+  document.getElementById('delaiAddition').value=dl.addition||5;
 
   renderOrdreCategories();
   renderComposantsGroupeApero();
@@ -2354,6 +2380,17 @@ function majCapacite(){
   };
   sauvegarder();
   showToast('✅ Capacité mise à jour');
+}
+
+function majDelais(){
+  if(!carte)return;
+  const lire=(id,d)=>{const v=parseInt(document.getElementById(id).value);return v>=1&&v<=120?v:d;};
+  carte.delaisAttente={chrono:lire('delaiChrono',5),plan:lire('delaiPlan',10),addition:lire('delaiAddition',5)};
+  document.getElementById('delaiChrono').value=carte.delaisAttente.chrono;
+  document.getElementById('delaiPlan').value=carte.delaisAttente.plan;
+  document.getElementById('delaiAddition').value=carte.delaisAttente.addition;
+  sauvegarder();
+  showToast('✅ Délais d\'attente mis à jour');
 }
 
 function majConsigneService(prodId,texte){
