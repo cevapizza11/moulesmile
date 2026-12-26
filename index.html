@@ -404,7 +404,7 @@ body{background:var(--bg);color:var(--text)}
 
 <div class="header">
   <h1><span class="brand-mark">M</span>Moule <em>&amp;</em> Smile</h1>
-  <div class="build-mini">v.24/12/2026 13:45</div>
+  <div class="build-mini">v.26/12/2026 11:45</div>
   <div class="header-badges">
     <button id="btnTheme" class="theme-btn" onclick="cycleTheme()" title="Affichage : automatique / clair / sombre">🌓</button>
     <div id="tableBadge" style="display:none;cursor:pointer" class="table-badge" onclick="ouvrirMaTable()" title="Voir ma table">Table <span id="tableNumHeader"></span></div>
@@ -689,7 +689,7 @@ body{background:var(--bg);color:var(--text)}
   </div>
 </div>
 
-<div class="version">v.24/12/2026 13:45 — Moule & Smile</div>
+<div class="version">v.26/12/2026 11:45 — Moule & Smile</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -1196,7 +1196,13 @@ function majAffichageCouverts(){
   document.getElementById('couvertsTotalAffiche').textContent='Total : '+total+(total>1?' personnes':' personne');
 }
 
+// CARAFE D'EAU (ajoutée le 26/12/2026) : produit fixe, toujours offert (0 €), affiché en tête de la catégorie
+// qui contient l'eau plate / gazeuse (b1, b2 — catégorie « softs »). Pas réglable dans l'admin, volontairement.
+const CARAFE={id:'carafe',nom:"Carafe d'eau",desc:'Eau fraîche, offerte',emoji:'💧',prix:0,points:0,actif:true};
+function estCategorieCarafe(cat){return !!cat && (cat.id==='softs' || (cat.produits||[]).some(p=>p.id==='b1'||p.id==='b2'));}
+
 function trouverProduit(id){
+  if(id==='carafe') return CARAFE;
   if(!carte||!carte.categories) return null;
   for(const c of carte.categories){
     const p=(c.produits||[]).find(x=>x.id===id);
@@ -1389,6 +1395,7 @@ function renderProduits(catId,filtreSubcat){
   const container=document.getElementById('productList');
   let produits=(cat.produits||[]);
   if(filtreSubcat) produits=produits.filter(p=>p.subcat===filtreSubcat);
+  if(!filtreSubcat && estCategorieCarafe(cat) && !produits.some(p=>p.id==='carafe')) produits=[CARAFE,...produits];
   if(!produits.length){container.innerHTML='<div style="text-align:center;color:var(--muted);padding:30px">Aucun produit disponible</div>';return;}
 
   const compteurActif=c.compteurActif!==false; // réglage global piloté par Excel/admin, actif par défaut
@@ -1407,7 +1414,7 @@ function renderProduits(catId,filtreSubcat){
     }
     const prixDisplay=modeEmploye
       ?`<span class="prix" style="color:var(--violet-hi)">🍽️ ${p.points||0} pt</span>`
-      :(p.prix===0?'<span class="gratuit">Inclus</span>':`<span class="prix">${p.prix.toFixed(2).replace('.',',')} €</span>`);
+      :(p.id==='carafe'?'<span class="gratuit">Offerte</span>':p.prix===0?'<span class="gratuit">Inclus</span>':`<span class="prix">${p.prix.toFixed(2).replace('.',',')} €</span>`);
     const qte=qteDansPanier(p.id);
     let compteurHtml;
     if(consultationSeule){
