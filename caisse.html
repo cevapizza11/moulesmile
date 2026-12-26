@@ -386,6 +386,9 @@ input,select,button,textarea{font-family:inherit}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(226,190,106,.35)}50%{box-shadow:0 0 0 8px rgba(226,190,106,0)}}
 .cmd-table{font-weight:700;color:var(--gold-hi);letter-spacing:-.3px}
 .cmd-heure{background:var(--surface-3);color:var(--text-2);font-weight:600;font-variant-numeric:tabular-nums}
+.cmd-chrono{display:inline-block;margin-top:3px;padding:2px 9px;border-radius:20px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;background:var(--surface-3);color:var(--text)}
+.cmd-chrono.rouge{background:#F07575;color:#16120A;animation:chronoRouge 1.2s infinite}
+@keyframes chronoRouge{50%{background:#B83A3A;color:#fff}}
 .cmd-item-row{border-bottom:1px solid var(--line);color:var(--text)}
 .cmd-total{border-top:1px solid var(--line);color:var(--gold-hi);font-variant-numeric:tabular-nums}
 .btn-vu{background:var(--green-bg);color:var(--green);border:1px solid rgba(63,209,138,.3);border-radius:10px;font-weight:700}
@@ -509,7 +512,7 @@ input,select,button,textarea{font-family:inherit}
 
 <!-- HEADER -->
 <div class="header">
-  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.25/12/2026 21:20</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
+  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.26/12/2026 11:45</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
   <div class="stats-row">
     <div class="stat"><div class="num" id="statNouv">0</div><div class="lbl">Nouvelles</div></div>
     <div class="stat"><div class="num" id="statAdd">0</div><div class="lbl">Additions</div></div>
@@ -713,7 +716,7 @@ input,select,button,textarea{font-family:inherit}
     <button class="plan-outil" onclick="planRevenirDefaut()">↺ Plan par défaut</button></div>
   <div class="plan-compteurs" id="planCompteurs"></div>
   <div class="plan-cadre" id="planCadre"></div>
-  <div class="plan-legende"><span><i style="background:#E9EAEE"></i>Libre</span><span><i style="background:#F0954A"></i>Occupée (jeton actif)</span><span><i style="background:#F07575"></i>Addition demandée</span><span><i style="background:#A98BFA"></i>À débarrasser (encaissée)</span><span><i style="background:transparent;border:2px solid #E2BE6A"></i>Sélectionnée</span></div>
+  <div class="plan-legende"><span><i style="background:#E9EAEE"></i>Libre</span><span><i style="background:#F0954A"></i>Occupée (jeton actif)</span><span><i style="background:#F07575"></i>Addition demandée</span><span><i style="background:#A98BFA"></i>À débarrasser (encaissée)</span><span><i style="background:#FFD23F"></i>Commande pas encore « Vu » depuis plus de <b id="planSeuilTxt">10</b> min</span><a href="admin.html" style="color:var(--gold);text-decoration:none">⚙️ Délais réglables dans l'admin</a><span><i style="background:transparent;border:2px solid #E2BE6A"></i>Sélectionnée</span></div>
   <div style="font-size:11px;color:var(--muted)" id="planSource"></div>
   <div class="plan-barre" id="planBarre"><div class="txt" id="planBarreTxt"></div>
     <button class="btn-annuler-modal" onclick="planAnnulerSelection()">Annuler</button>
@@ -817,7 +820,7 @@ input,select,button,textarea{font-family:inherit}
   </div>
 </div>
 
-<div class="version">v.25/12/2026 21:20 — Moule & Smile · Caisse</div>
+<div class="version">v.26/12/2026 11:45 — Moule & Smile · Caisse</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -909,6 +912,12 @@ db.collection('config').doc('carte_v2').onSnapshot(doc=>{
   carteSauces=(famillesOptions.sauce&&famillesOptions.sauce.options||[]).filter(o=>o.actif);
   carteFamillesOptions=famillesOptions;
   carteCapacite=(doc.exists && doc.data().capaciteSalle)||{salle:0,terrasse:0,terrasseOuverte:false};
+  // Délais d'attente réglés dans l'admin (Réglages › Délais d'attente) ; sinon 5 / 10 / 5 min
+  const dl=(doc.exists && doc.data().delaisAttente)||{}, minutes=(v,d)=>(Number(v)>=1&&Number(v)<=120)?Math.round(Number(v)):d;
+  const trp=Number(((doc.exists && doc.data().titresResto)||{}).plafond); PLAFOND_TITRE_RESTO=(trp>=1&&trp<=200)?Math.round(trp*100)/100:25;
+  SEUIL_CHRONO_MINUTES=minutes(dl.chrono,5); SEUIL_SERVICE_MINUTES=minutes(dl.plan,10); SEUIL_ALERTE_MINUTES=minutes(dl.addition,5);
+  if(typeof majChronos==='function') majChronos();
+  if(typeof planMaj==='function' && document.getElementById('tab-plan')) planMaj();
   // Produits à afficher dans l'onglet Cuisine (cochés dans l'admin) : id produit → libellé de regroupement
   const cuisine={};
   ((doc.exists&&doc.data().categories)||[]).forEach(cat=>(cat.produits||[]).forEach(p=>{
@@ -963,8 +972,36 @@ function showToast(msg){
 }
 
 // ============================================================
+// CHRONO DES NOUVELLES COMMANDES (ajouté le 26/12/2026)
+// Sur chaque commande pas encore « Vu » (onglets Commandes et 2 couverts) : temps écoulé depuis la commande,
+// mis à jour chaque seconde. Il passe au rouge à partir de SEUIL_CHRONO_MINUTES et disparaît dès qu'on touche « ✓ Vu → Addition ».
+// ============================================================
+var SEUIL_CHRONO_MINUTES=5; // réglable dans l'admin › Réglages › Délais d'attente (5 par défaut)
+function chronoCommande(cmd){
+  if(cmd.statut!=='nouvelle' || !cmd.timestamp || !cmd.timestamp.toMillis) return '';
+  return `<div class="cmd-chrono" data-depuis="${cmd.timestamp.toMillis()}">⏱ 0:00</div>`;
+}
+function majChronos(){
+  document.querySelectorAll('.cmd-chrono[data-depuis]').forEach(el=>{
+    const s=Math.max(0,Math.floor((Date.now()-Number(el.dataset.depuis))/1000)), m=Math.floor(s/60);
+    el.textContent='⏱ '+m+':'+String(s%60).padStart(2,'0');
+    el.classList.toggle('rouge', m>=SEUIL_CHRONO_MINUTES);
+  });
+}
+setInterval(majChronos,1000);
+
+// ============================================================
 // NAVIGATION ONGLETS
 // ============================================================
+// Ouverture directe d'un onglet par l'adresse (ajouté le 26/12/2026) : caisse.html#plan ouvre le plan de salle.
+// Sert au widget iPhone « Restaurant en direct » : toucher le nombre de tables ouvre le plan.
+function ongletDepuisAdresse(){
+  const nom=(location.hash||'').replace('#','').trim();
+  if(nom && document.getElementById('tab-'+nom) && document.getElementById('tab-btn-'+nom)) switchTab(nom);
+}
+window.addEventListener('hashchange',ongletDepuisAdresse);
+document.addEventListener('DOMContentLoaded',()=>setTimeout(ongletDepuisAdresse,0));
+
 function switchTab(nom){
   // Masquer tous les contenus
   document.querySelectorAll('.tab-content').forEach(el=>el.classList.remove('actif'));
@@ -2018,7 +2055,7 @@ window.onload=function(){setTimeout(()=>{window.print();setTimeout(()=>window.cl
 // ============================================================
 // ALERTE — TABLE EN ATTENTE D'ENCAISSEMENT DEPUIS TROP LONGTEMPS
 // ============================================================
-const SEUIL_ALERTE_MINUTES=5; // Modifiez ce chiffre si besoin
+var SEUIL_ALERTE_MINUTES=5; // réglable dans l'admin › Réglages › Délais d'attente (5 par défaut)
 let dernierBeepRetard=0;
 
 function minutesDepuis(timestamp){
@@ -2163,7 +2200,7 @@ function renderCommandes(){
       <div class="cmd-header">
         <div class="cmd-table">${libelleTable(cmd.table)} ${estDeux?'<span class="badge-prio">👥 2 pers.</span>':''}</div>
         <div class="cmd-meta">
-          <div class="cmd-heure">🕐 ${cmd.heure||'--:--'}</div>
+          <div class="cmd-heure">🕐 ${cmd.heure||'--:--'}</div>${chronoCommande(cmd)}
           <div class="cmd-statut" style="color:${statutColors[cmd.statut]||'var(--muted)'}">${statutLabels[cmd.statut]||''}</div>
         </div>
       </div>
@@ -2212,7 +2249,7 @@ function renderCommandesDeux(){
         <div class="cmd-header">
           <div class="cmd-table">Table ${cmd.table} <span class="badge-prio">👥 2 pers.</span></div>
           <div class="cmd-meta">
-            <div class="cmd-heure">🕐 ${cmd.heure||'--:--'}</div>
+            <div class="cmd-heure">🕐 ${cmd.heure||'--:--'}</div>${chronoCommande(cmd)}
             <div class="cmd-statut" style="color:${statutColors[cmd.statut]||'var(--muted)'}">${statutLabels[cmd.statut]||''}</div>
           </div>
         </div>
@@ -2876,6 +2913,7 @@ async function envoyerVenteVersHiboutik(tableNum, commandes, couverts, paiements
     commandes.forEach(cmd=>{
       (cmd.items||[]).forEach(item=>{
         const idBase=(item.id||'').replace('_inclus','');
+        if(idBase==='carafe') return; // carafe d'eau offerte : jamais transmise à Hiboutik
         const prix=item.prix||0;
         const choixTexte=item.choix||'';
         // Extrait le total des suppléments depuis le texte du choix, ex: "(+0,50 €)"
@@ -2941,6 +2979,10 @@ const MODES_PAIEMENT=[
 ];
 // Moyens de paiement sur lesquels on ne rend pas la monnaie : le client peut donner plus que l'addition
 const MODES_SANS_RENDU=['titrerestaurant','chequevacances'];
+// Plafond des titres-restaurant (ajouté le 26/12/2026) : 25 € par jour et par carte (loi en vigueur en 2027).
+// Réglable dans l'admin › Réglages › Titres-restaurant. Au-delà, le reste se paie avec un autre moyen.
+var PLAFOND_TITRE_RESTO=25;
+function plafondTitres(){const n=parseInt(document.getElementById('mixteCartesTR')?.value)||1;return {cartes:Math.max(1,n),max:Math.round(Math.max(1,n)*PLAFOND_TITRE_RESTO*100)/100};}
 function modePaiementInfo(cle){return MODES_PAIEMENT.find(m=>m.cle===cle)||{cle,label:cle,icone:'💰'};}
 function euros(n){return (Math.round((n||0)*100)/100).toFixed(2).replace('.',',')+' €';}
 function lireMontant(v){const n=parseFloat(String(v||'').replace(',','.'));return isNaN(n)?0:Math.round(n*100)/100;}
@@ -2976,6 +3018,11 @@ function afficherModalPaiement(titre,sousTitre){
       <input type="text" inputmode="decimal" class="mixte-input" id="mixte_${m.cle}" placeholder="0,00" oninput="majPaiementMixte()">
       <button class="btn-reste" onclick="mettreLeReste('${m.cle}')">= reste</button>
     </div>`).join('')+`
+    <div class="mixte-row" style="font-size:12px">
+      <span class="mixte-lbl" style="font-size:12px">🍽️ Nombre de cartes titre-restaurant</span>
+      <input type="number" inputmode="numeric" min="1" max="30" class="mixte-input" id="mixteCartesTR" value="1" oninput="majPaiementMixte()">
+      <span style="font-size:11px;color:var(--muted);min-width:70px;text-align:center" id="mixtePlafondTR"></span>
+    </div>
     <div class="mixte-reste" id="mixteReste"></div>
     <button class="btn-valider-modal" id="btnValiderMixte" style="width:100%;margin-top:8px" onclick="validerPaiementMixte()" disabled>✅ Valider le paiement mixte</button>`;
   document.getElementById('paiementMixte').style.display='none';
@@ -3011,7 +3058,9 @@ function etatPaiementMixte(){
   const surplus=reste<0?-reste:0;
   // Un trop-perçu n'est accepté que s'il vient des titres-restaurant / chèques-vacances (pas de rendu monnaie)
   const surplusOk=surplus<=titres+0.001;
-  return {paiements,donne,reste,surplus,valide:paiements.length>0 && reste<=0.004 && surplusOk, surplusOk};
+  const tr=paiements.filter(p=>p.mode==='titrerestaurant').reduce((s,p)=>s+p.montant,0), pl=plafondTitres();
+  const trOk=tr<=pl.max+0.004;
+  return {paiements,donne,reste,surplus,tr,pl,trOk,valide:paiements.length>0 && reste<=0.004 && surplusOk && trOk, surplusOk};
 }
 
 function majPaiementMixte(){
@@ -3019,7 +3068,10 @@ function majPaiementMixte(){
   const el=document.getElementById('mixteReste');
   const btn=document.getElementById('btnValiderMixte');
   if(!el||!btn) return;
-  if(e.reste>0.004){
+  const lp=document.getElementById('mixtePlafondTR'); if(lp) lp.textContent='max '+euros(e.pl.max);
+  if(!e.trOk){
+    el.innerHTML=`<b style="color:var(--red)">⚠️ Titres-restaurant : ${euros(e.tr)} pour ${e.pl.cartes} carte${e.pl.cartes>1?'s':''}</b> — maximum ${euros(PLAFOND_TITRE_RESTO)} par carte, soit ${euros(e.pl.max)}. Le reste se paie autrement (CB, espèces…).`;
+  } else if(e.reste>0.004){
     el.innerHTML=`Reste à payer : <b style="color:var(--red)">${euros(e.reste)}</b>`;
   } else if(e.surplus>0.004){
     el.innerHTML=e.surplusOk
@@ -3041,6 +3093,16 @@ function mettreLeReste(cle){
 
 function choisirPaiementSimple(cle){
   if(!paiementEnCours) return;
+  // Titre-restaurant au-dessus du plafond : on passe en paiement mixte avec le maximum en titres, le reste à payer autrement
+  if(cle==='titrerestaurant' && paiementEnCours.total>PLAFOND_TITRE_RESTO+0.004){
+    basculerPaiementMixte();
+    const ic=document.getElementById('mixteCartesTR'); if(ic) ic.value=1;
+    const it=document.getElementById('mixte_titrerestaurant'); if(it) it.value=PLAFOND_TITRE_RESTO.toFixed(2).replace('.',',');
+    majPaiementMixte();
+    showToast(`🍽️ Titres-restaurant limités à ${euros(PLAFOND_TITRE_RESTO)} par carte — encaisse le reste autrement, ou augmente le nombre de cartes`);
+    setTimeout(()=>{const el=document.getElementById('mixte_cb'); if(el) el.focus();},150);
+    return;
+  }
   const tableNum=paiementEnCours.table;
   if(paiementEnCours.histId){
     const histId=paiementEnCours.histId, total=paiementEnCours.total;
@@ -3469,6 +3531,8 @@ body.plan-plein #planFermerPlein{display:block}
 .plan-t.addition>:first-child{fill:#F07575}.plan-t.addition text{fill:#16120A}
 .plan-t.retard>:first-child{animation:planClign 1s infinite}
 .plan-t.debarrasser>:first-child{fill:#A98BFA}.plan-t.debarrasser text{fill:#16120A}
+.plan-t.attente>:first-child{fill:#FFD23F;animation:planAttente 1.2s infinite}.plan-t.attente text{fill:#16120A}
+@keyframes planAttente{50%{fill:#B8860B}}
 .plan-t.select>:first-child{stroke:#E2BE6A;stroke-width:10}
 @keyframes planClign{50%{fill:#7a1f1f}}
 .plan-legende{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--muted);margin:8px 0}
@@ -3529,14 +3593,31 @@ function planTablesDuJeton(j){
   return j.table!=null?[Number(j.table)]:[];
 }
 
-// État d'une table : libre / occupee / addition / debarrasser (+ retard, jeton)
+// Commande en attente (ajouté le 26/12/2026) : une commande de la table est encore « nouvelle »
+// (personne n'a touché « ✓ Vu → Addition ») depuis plus de SEUIL_SERVICE_MINUTES → la table passe en jaune et clignote.
+var SEUIL_SERVICE_MINUTES=10; // réglable dans l'admin › Réglages › Délais d'attente (10 par défaut)
+function planCommandeEnAttente(j){
+  const tables=planTablesDuJeton(j);let plusVieille=null;
+  Object.values(allCommandes).forEach(c=>{
+    if(c.statut!=='nouvelle') return;
+    if(!tables.includes(Number(c.table)) && Number(c.table)!==Number(j.table)) return;
+    const d=planHeure(c.timestamp);
+    if(d && (!plusVieille || d<plusVieille)) plusVieille=d;
+  });
+  if(!plusVieille) return null;
+  const min=Math.floor((Date.now()-plusVieille.getTime())/60000);
+  return {min, heure:plusVieille, enRetard:min>=SEUIL_SERVICE_MINUTES};
+}
+
+// État d'une table : libre / occupee / addition / debarrasser (+ retard, jeton, attente)
 function planEtatTable(num){
   const n=Number(num);
   const j=Object.values(allJetons).find(x=>x.statut==='actif'&&x.type!=='employe'&&planTablesDuJeton(x).includes(n));
   if(j){
     const add=allAdditions['table_'+j.table];
-    if(add&&add.statut==='demandee') return {etat:'addition',jeton:j,add,retard:typeof additionEnRetard==='function'&&additionEnRetard(add)};
-    return {etat:'occupee',jeton:j,add};
+    const attente=planCommandeEnAttente(j);
+    if(add&&add.statut==='demandee') return {etat:'addition',jeton:j,add,attente,retard:typeof additionEnRetard==='function'&&additionEnRetard(add)};
+    return {etat:'occupee',jeton:j,add,attente};
   }
   const d=(planEtat.debarrasser||{})[String(n)];
   if(d) return {etat:'debarrasser',deb:d};
@@ -3558,15 +3639,16 @@ function planMaj(){
   document.getElementById('planZones').innerHTML=Object.keys(zs).map(z=>
     `<button class="plan-zbtn ${z===planZone?'actif':''}" onclick="planChoisirZone('${z}')">${planEsc(zs[z].nom||z)}</button>`).join('');
   // Compteurs (toutes zones + zone affichée)
-  const tous=planToutesTables();const c={libre:0,occupee:0,addition:0,debarrasser:0};let placesLibres=0,couverts=0;
+  const tous=planToutesTables();const c={libre:0,occupee:0,addition:0,debarrasser:0,attente:0};let placesLibres=0,couverts=0;
   const jetonsVus=new Set();
-  for(const num in tous){const e=planEtatTable(num);c[e.etat]++;if(e.etat==='libre')placesLibres+=tous[num].seats;
+  for(const num in tous){const e=planEtatTable(num);c[e.etat]++;if(e.attente&&e.attente.enRetard)c.attente++;if(e.etat==='libre')placesLibres+=tous[num].seats;
     if(e.jeton&&!jetonsVus.has(e.jeton.id)){jetonsVus.add(e.jeton.id);couverts+=(+e.jeton.couverts||0);}}
   document.getElementById('planCompteurs').innerHTML=
     `<span style="color:#E9EAEE">⬜ ${c.libre} libres · ${placesLibres} places</span>`+
     `<span style="color:#F0954A">🟠 ${c.occupee} occupées</span>`+
     `<span style="color:#F07575">🔴 ${c.addition} addition</span>`+
     `<span style="color:#A98BFA">🟣 ${c.debarrasser} à débarrasser</span>`+
+    (c.attente?`<span style="color:#FFD23F">🟡 ${c.attente} en attente +${SEUIL_SERVICE_MINUTES} min</span>`:'')+
     `<span style="color:var(--gold)">👥 ${couverts} clients</span>`;
   // Dessin
   const Z=zs[planZone];
@@ -3581,7 +3663,7 @@ function planMaj(){
   (Z.items||[]).filter(i=>i.k==='t').forEach(i=>{
     const e=planEtatTable(i.num);
     const sel=planSel.includes(Number(i.num));
-    const cls=`plan-t ${e.etat}${e.retard?' retard':''}${sel?' select':''}`;
+    const cls=`plan-t ${e.etat}${e.attente&&e.attente.enRetard&&e.etat==='occupee'?' attente':''}${e.retard?' retard':''}${sel?' select':''}`;
     const tr=`translate(${i.x} ${i.y}) rotate(${i.r||0})`;
     const forme=i.shape==='round'?`<circle r="${i.w/2}"/>`:`<rect x="${-i.w/2}" y="${-i.h/2}" width="${i.w}" height="${i.h}" rx="8"/>`;
     s+=`<g class="${cls}" transform="${tr}" onclick="planToucherTable(${Number(i.num)})">${forme}<text transform="rotate(${-(i.r||0)})">${planEsc(i.num)}</text></g>`;
@@ -3590,6 +3672,7 @@ function planMaj(){
   const cadre=document.getElementById('planCadre');
   cadre.classList.toggle('zoom',planZoom);
   cadre.innerHTML=s;
+  const st=document.getElementById('planSeuilTxt');if(st)st.textContent=SEUIL_SERVICE_MINUTES;
   document.getElementById('planBtnZoom').textContent=planZoom?'🔍 Vue entière':'🔍 Zoom';
   // Barre de sélection
   const barre=document.getElementById('planBarre');
@@ -3639,6 +3722,7 @@ function planOuvrirInfo(num,e){
       `<div class="plan-info-l"><span>Couverts</span><b>${j.couverts?planEsc(j.couverts):'—'}</b></div>`+
       `<div class="plan-info-l"><span>Arrivée</span><b>${d?d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+' ('+Math.max(0,Math.round((Date.now()-d.getTime())/60000))+' min)':'—'}</b></div>`+
       `<div class="plan-info-l" ${add&&add.commandes&&add.commandes.length?`style="cursor:pointer" onclick="planDetailAddition(${Number(j.table)})"`:''}><span>Addition en cours${add&&add.commandes&&add.commandes.length?' ▸':''}</span><b>${add&&typeof add.total==='number'?add.total.toFixed(2).replace('.',',')+' €':'aucune commande'}</b></div>`+
+      (e.attente?`<div class="plan-info-l"><span>${e.attente.enRetard?'🟡 ':''}Commande pas encore « Vu »</span><b style="${e.attente.enRetard?'color:#FFD23F':''}">depuis ${e.attente.heure.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} (${e.attente.min} min)</b></div>`:'')+
       (e.etat==='addition'?`<div class="plan-info-l"><span>🔔 Addition demandée</span><b>${e.retard?'⏰ en retard':'oui'}</b></div>`:'');
     btns.innerHTML=
       `<button class="plan-btn" style="background:var(--gold);color:var(--ink)" onclick="planFermer('modalPlanInfo');switchTab('additions')">🧾 Aller aux additions</button>`+
