@@ -509,7 +509,7 @@ input,select,button,textarea{font-family:inherit}
 
 <!-- HEADER -->
 <div class="header">
-  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.26/12/2026 10:30</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
+  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.26/12/2026 10:45</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
   <div class="stats-row">
     <div class="stat"><div class="num" id="statNouv">0</div><div class="lbl">Nouvelles</div></div>
     <div class="stat"><div class="num" id="statAdd">0</div><div class="lbl">Additions</div></div>
@@ -713,7 +713,7 @@ input,select,button,textarea{font-family:inherit}
     <button class="plan-outil" onclick="planRevenirDefaut()">↺ Plan par défaut</button></div>
   <div class="plan-compteurs" id="planCompteurs"></div>
   <div class="plan-cadre" id="planCadre"></div>
-  <div class="plan-legende"><span><i style="background:#E9EAEE"></i>Libre</span><span><i style="background:#F0954A"></i>Occupée (jeton actif)</span><span><i style="background:#F07575"></i>Addition demandée</span><span><i style="background:#A98BFA"></i>À débarrasser (encaissée)</span><span><i style="background:transparent;border:2px solid #E2BE6A"></i>Sélectionnée</span></div>
+  <div class="plan-legende"><span><i style="background:#E9EAEE"></i>Libre</span><span><i style="background:#F0954A"></i>Occupée (jeton actif)</span><span><i style="background:#F07575"></i>Addition demandée</span><span><i style="background:#A98BFA"></i>À débarrasser (encaissée)</span><span><i style="background:#FFD23F"></i>Commande pas encore « Vu » depuis plus de <b id="planSeuilTxt">10</b> min</span><span><i style="background:transparent;border:2px solid #E2BE6A"></i>Sélectionnée</span></div>
   <div style="font-size:11px;color:var(--muted)" id="planSource"></div>
   <div class="plan-barre" id="planBarre"><div class="txt" id="planBarreTxt"></div>
     <button class="btn-annuler-modal" onclick="planAnnulerSelection()">Annuler</button>
@@ -817,7 +817,7 @@ input,select,button,textarea{font-family:inherit}
   </div>
 </div>
 
-<div class="version">v.26/12/2026 10:30 — Moule & Smile · Caisse</div>
+<div class="version">v.26/12/2026 10:45 — Moule & Smile · Caisse</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -3478,6 +3478,8 @@ body.plan-plein #planFermerPlein{display:block}
 .plan-t.addition>:first-child{fill:#F07575}.plan-t.addition text{fill:#16120A}
 .plan-t.retard>:first-child{animation:planClign 1s infinite}
 .plan-t.debarrasser>:first-child{fill:#A98BFA}.plan-t.debarrasser text{fill:#16120A}
+.plan-t.attente>:first-child{fill:#FFD23F;animation:planAttente 1.2s infinite}.plan-t.attente text{fill:#16120A}
+@keyframes planAttente{50%{fill:#B8860B}}
 .plan-t.select>:first-child{stroke:#E2BE6A;stroke-width:10}
 @keyframes planClign{50%{fill:#7a1f1f}}
 .plan-legende{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--muted);margin:8px 0}
@@ -3538,14 +3540,31 @@ function planTablesDuJeton(j){
   return j.table!=null?[Number(j.table)]:[];
 }
 
-// État d'une table : libre / occupee / addition / debarrasser (+ retard, jeton)
+// Commande en attente (ajouté le 26/12/2026) : une commande de la table est encore « nouvelle »
+// (personne n'a touché « ✓ Vu → Addition ») depuis plus de SEUIL_SERVICE_MINUTES → la table passe en jaune et clignote.
+const SEUIL_SERVICE_MINUTES=10; // Modifiez ce chiffre si besoin
+function planCommandeEnAttente(j){
+  const tables=planTablesDuJeton(j);let plusVieille=null;
+  Object.values(allCommandes).forEach(c=>{
+    if(c.statut!=='nouvelle') return;
+    if(!tables.includes(Number(c.table)) && Number(c.table)!==Number(j.table)) return;
+    const d=planHeure(c.timestamp);
+    if(d && (!plusVieille || d<plusVieille)) plusVieille=d;
+  });
+  if(!plusVieille) return null;
+  const min=Math.floor((Date.now()-plusVieille.getTime())/60000);
+  return {min, heure:plusVieille, enRetard:min>=SEUIL_SERVICE_MINUTES};
+}
+
+// État d'une table : libre / occupee / addition / debarrasser (+ retard, jeton, attente)
 function planEtatTable(num){
   const n=Number(num);
   const j=Object.values(allJetons).find(x=>x.statut==='actif'&&x.type!=='employe'&&planTablesDuJeton(x).includes(n));
   if(j){
     const add=allAdditions['table_'+j.table];
-    if(add&&add.statut==='demandee') return {etat:'addition',jeton:j,add,retard:typeof additionEnRetard==='function'&&additionEnRetard(add)};
-    return {etat:'occupee',jeton:j,add};
+    const attente=planCommandeEnAttente(j);
+    if(add&&add.statut==='demandee') return {etat:'addition',jeton:j,add,attente,retard:typeof additionEnRetard==='function'&&additionEnRetard(add)};
+    return {etat:'occupee',jeton:j,add,attente};
   }
   const d=(planEtat.debarrasser||{})[String(n)];
   if(d) return {etat:'debarrasser',deb:d};
@@ -3567,15 +3586,16 @@ function planMaj(){
   document.getElementById('planZones').innerHTML=Object.keys(zs).map(z=>
     `<button class="plan-zbtn ${z===planZone?'actif':''}" onclick="planChoisirZone('${z}')">${planEsc(zs[z].nom||z)}</button>`).join('');
   // Compteurs (toutes zones + zone affichée)
-  const tous=planToutesTables();const c={libre:0,occupee:0,addition:0,debarrasser:0};let placesLibres=0,couverts=0;
+  const tous=planToutesTables();const c={libre:0,occupee:0,addition:0,debarrasser:0,attente:0};let placesLibres=0,couverts=0;
   const jetonsVus=new Set();
-  for(const num in tous){const e=planEtatTable(num);c[e.etat]++;if(e.etat==='libre')placesLibres+=tous[num].seats;
+  for(const num in tous){const e=planEtatTable(num);c[e.etat]++;if(e.attente&&e.attente.enRetard)c.attente++;if(e.etat==='libre')placesLibres+=tous[num].seats;
     if(e.jeton&&!jetonsVus.has(e.jeton.id)){jetonsVus.add(e.jeton.id);couverts+=(+e.jeton.couverts||0);}}
   document.getElementById('planCompteurs').innerHTML=
     `<span style="color:#E9EAEE">⬜ ${c.libre} libres · ${placesLibres} places</span>`+
     `<span style="color:#F0954A">🟠 ${c.occupee} occupées</span>`+
     `<span style="color:#F07575">🔴 ${c.addition} addition</span>`+
     `<span style="color:#A98BFA">🟣 ${c.debarrasser} à débarrasser</span>`+
+    (c.attente?`<span style="color:#FFD23F">🟡 ${c.attente} en attente +${SEUIL_SERVICE_MINUTES} min</span>`:'')+
     `<span style="color:var(--gold)">👥 ${couverts} clients</span>`;
   // Dessin
   const Z=zs[planZone];
@@ -3590,7 +3610,7 @@ function planMaj(){
   (Z.items||[]).filter(i=>i.k==='t').forEach(i=>{
     const e=planEtatTable(i.num);
     const sel=planSel.includes(Number(i.num));
-    const cls=`plan-t ${e.etat}${e.retard?' retard':''}${sel?' select':''}`;
+    const cls=`plan-t ${e.etat}${e.attente&&e.attente.enRetard&&e.etat==='occupee'?' attente':''}${e.retard?' retard':''}${sel?' select':''}`;
     const tr=`translate(${i.x} ${i.y}) rotate(${i.r||0})`;
     const forme=i.shape==='round'?`<circle r="${i.w/2}"/>`:`<rect x="${-i.w/2}" y="${-i.h/2}" width="${i.w}" height="${i.h}" rx="8"/>`;
     s+=`<g class="${cls}" transform="${tr}" onclick="planToucherTable(${Number(i.num)})">${forme}<text transform="rotate(${-(i.r||0)})">${planEsc(i.num)}</text></g>`;
@@ -3599,6 +3619,7 @@ function planMaj(){
   const cadre=document.getElementById('planCadre');
   cadre.classList.toggle('zoom',planZoom);
   cadre.innerHTML=s;
+  const st=document.getElementById('planSeuilTxt');if(st)st.textContent=SEUIL_SERVICE_MINUTES;
   document.getElementById('planBtnZoom').textContent=planZoom?'🔍 Vue entière':'🔍 Zoom';
   // Barre de sélection
   const barre=document.getElementById('planBarre');
@@ -3648,6 +3669,7 @@ function planOuvrirInfo(num,e){
       `<div class="plan-info-l"><span>Couverts</span><b>${j.couverts?planEsc(j.couverts):'—'}</b></div>`+
       `<div class="plan-info-l"><span>Arrivée</span><b>${d?d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+' ('+Math.max(0,Math.round((Date.now()-d.getTime())/60000))+' min)':'—'}</b></div>`+
       `<div class="plan-info-l" ${add&&add.commandes&&add.commandes.length?`style="cursor:pointer" onclick="planDetailAddition(${Number(j.table)})"`:''}><span>Addition en cours${add&&add.commandes&&add.commandes.length?' ▸':''}</span><b>${add&&typeof add.total==='number'?add.total.toFixed(2).replace('.',',')+' €':'aucune commande'}</b></div>`+
+      (e.attente?`<div class="plan-info-l"><span>${e.attente.enRetard?'🟡 ':''}Commande pas encore « Vu »</span><b style="${e.attente.enRetard?'color:#FFD23F':''}">depuis ${e.attente.heure.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} (${e.attente.min} min)</b></div>`:'')+
       (e.etat==='addition'?`<div class="plan-info-l"><span>🔔 Addition demandée</span><b>${e.retard?'⏰ en retard':'oui'}</b></div>`:'');
     btns.innerHTML=
       `<button class="plan-btn" style="background:var(--gold);color:var(--ink)" onclick="planFermer('modalPlanInfo');switchTab('additions')">🧾 Aller aux additions</button>`+
