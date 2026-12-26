@@ -404,7 +404,7 @@ body{background:var(--bg);color:var(--text)}
 
 <div class="header">
   <h1><span class="brand-mark">M</span>Moule <em>&amp;</em> Smile</h1>
-  <div class="build-mini">v.26/12/2026 11:45</div>
+  <div class="build-mini">v.26/12/2026 12:00</div>
   <div class="header-badges">
     <button id="btnTheme" class="theme-btn" onclick="cycleTheme()" title="Affichage : automatique / clair / sombre">🌓</button>
     <div id="tableBadge" style="display:none;cursor:pointer" class="table-badge" onclick="ouvrirMaTable()" title="Voir ma table">Table <span id="tableNumHeader"></span></div>
@@ -477,8 +477,19 @@ body{background:var(--bg);color:var(--text)}
   <div class="table-screen">
     <div class="logo">💧</div>
     <h2>Boissons à table</h2>
-    <p>Facultatif : choisissez une ou deux bouteilles d'eau</p>
+    <p>Facultatif : une carafe d'eau offerte ou des bouteilles d'eau</p>
     <div class="couverts-compteurs">
+      <div class="couverts-ligne">
+        <div class="couverts-info">
+          <span class="couverts-emoji">🫗</span>
+          <span class="couverts-label">Carafe d'eau<br><small style="color:var(--green);font-weight:bold">Offerte</small></span>
+        </div>
+        <div class="couverts-controls">
+          <button class="qty-btn qty-minus" onclick="majBoisson('carafe',-1)">−</button>
+          <span class="couverts-valeur" id="qteBoisson_carafe">0</span>
+          <button class="qty-btn qty-plus" onclick="majBoisson('carafe',1)">+</button>
+        </div>
+      </div>
       <div class="couverts-ligne">
         <div class="couverts-info">
           <span class="couverts-emoji">🫧</span>
@@ -689,7 +700,7 @@ body{background:var(--bg);color:var(--text)}
   </div>
 </div>
 
-<div class="version">v.26/12/2026 11:45 — Moule & Smile</div>
+<div class="version">v.26/12/2026 12:00 — Moule & Smile</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -1216,7 +1227,7 @@ function majBoisson(id,delta){
   el.textContent=Math.max(0,Math.min(10,v));
 }
 function ajouterBoissonsTable(){
-  ['b2','b1'].forEach(id=>{
+  ['carafe','b2','b1'].forEach(id=>{
     const n=parseInt(document.getElementById('qteBoisson_'+id).textContent)||0;
     const p=trouverProduit(id);
     if(!p) return;
