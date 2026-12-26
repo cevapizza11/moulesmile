@@ -365,7 +365,7 @@ input[type=file]::file-selector-button{background:var(--surface-3);color:var(--t
   </div>
   <h1>Admin — Moule & Smile</h1>
   <div class="header-right">
-    <span class="build" title="Version déployée">v.26/12/2026 11:15</span>
+    <span class="build" title="Version déployée">v.26/12/2026 11:30</span>
     <button class="save-btn" onclick="sauvegarder()">Publier</button>
   </div>
 </div>
@@ -663,6 +663,15 @@ input[type=file]::file-selector-button{background:var(--surface-3);color:var(--t
   </div>
 
   <div class="section" style="margin-top:14px">
+    <h2>🍽️ Titres-restaurant (caisse)</h2>
+    <div style="color:var(--muted);font-size:12px;margin-bottom:12px">Plafond par carte et par jour : 25 € selon la loi en 2027. Quand l'addition dépasse le plafond et qu'on touche « Titre-restaurant », la caisse passe en paiement mixte : le maximum en titres (plafond × nombre de cartes) et le reste à payer en CB, espèces… Le paiement est refusé tant que les titres dépassent ce maximum.</div>
+    <div class="form-group" style="margin-bottom:12px">
+      <label style="font-size:11px;color:var(--muted);font-weight:bold;display:block;margin-bottom:4px">Plafond par carte et par jour (€)</label>
+      <input type="number" id="plafondTitreResto" min="1" max="200" step="0.01" inputmode="decimal" placeholder="25" style="width:100%;background:var(--surface-2);border:1px solid var(--gold);border-radius:8px;color:var(--text);padding:10px;font-size:13px" onchange="majTitresResto()">
+    </div>
+  </div>
+
+  <div class="section" style="margin-top:14px">
     <h2>🔗 Correspondance Hiboutik</h2>
     <div style="color:var(--muted);font-size:12px;margin-bottom:10px">Associe chaque produit de la carte <u>et chaque option (sauce, croquant, coulis...)</u> à son ID Hiboutik (visible dans l'URL de sa fiche produit). Vide = non transmis à Hiboutik lors de l'encaissement.</div>
 
@@ -831,7 +840,7 @@ input[type=file]::file-selector-button{background:var(--surface-3);color:var(--t
   </div>
 </div>
 
-<div class="version">v.26/12/2026 11:15 — Moule & Smile · Console carte</div>
+<div class="version">v.26/12/2026 11:30 — Moule & Smile · Console carte</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -1523,6 +1532,7 @@ function confirmerImport(){
     newCarte.categoriesSuggestionAddition=carte.categoriesSuggestionAddition;
     newCarte.consignesCuisine=carte.consignesCuisine;
     newCarte.capaciteSalle=carte.capaciteSalle;
+    newCarte.titresResto=carte.titresResto; // plafond des titres-restaurant, jamais écrasé par l'import
     newCarte.delaisAttente=carte.delaisAttente; // réglage « Délais d'attente » de la caisse, jamais écrasé par l'import
     newCarte.menuAdoOptions=carte.menuAdoOptions;
     newCarte.boissonsMenu=carte.boissonsMenu;
@@ -1998,6 +2008,7 @@ function renderReglages(){
   document.getElementById('capaciteSalle').value=carte.capaciteSalle.salle||'';
   document.getElementById('capaciteTerrasse').value=carte.capaciteSalle.terrasse||'';
   document.getElementById('terrasseOuverteToggle').checked=carte.capaciteSalle.terrasseOuverte===true;
+  document.getElementById('plafondTitreResto').value=(carte.titresResto&&carte.titresResto.plafond)||25;
   const dl=carte.delaisAttente||{};
   document.getElementById('delaiChrono').value=dl.chrono||5;
   document.getElementById('delaiPlan').value=dl.plan||10;
@@ -2380,6 +2391,15 @@ function majCapacite(){
   };
   sauvegarder();
   showToast('✅ Capacité mise à jour');
+}
+
+function majTitresResto(){
+  if(!carte)return;
+  const v=parseFloat(String(document.getElementById('plafondTitreResto').value).replace(',','.'));
+  carte.titresResto={plafond:(v>=1&&v<=200)?Math.round(v*100)/100:25};
+  document.getElementById('plafondTitreResto').value=carte.titresResto.plafond;
+  sauvegarder();
+  showToast('✅ Plafond des titres-restaurant : '+carte.titresResto.plafond+' € par carte');
 }
 
 function majDelais(){

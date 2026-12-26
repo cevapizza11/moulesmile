@@ -512,7 +512,7 @@ input,select,button,textarea{font-family:inherit}
 
 <!-- HEADER -->
 <div class="header">
-  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.26/12/2026 11:15</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
+  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.26/12/2026 11:30</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
   <div class="stats-row">
     <div class="stat"><div class="num" id="statNouv">0</div><div class="lbl">Nouvelles</div></div>
     <div class="stat"><div class="num" id="statAdd">0</div><div class="lbl">Additions</div></div>
@@ -820,7 +820,7 @@ input,select,button,textarea{font-family:inherit}
   </div>
 </div>
 
-<div class="version">v.26/12/2026 11:15 — Moule & Smile · Caisse</div>
+<div class="version">v.26/12/2026 11:30 — Moule & Smile · Caisse</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -914,6 +914,7 @@ db.collection('config').doc('carte_v2').onSnapshot(doc=>{
   carteCapacite=(doc.exists && doc.data().capaciteSalle)||{salle:0,terrasse:0,terrasseOuverte:false};
   // Délais d'attente réglés dans l'admin (Réglages › Délais d'attente) ; sinon 5 / 10 / 5 min
   const dl=(doc.exists && doc.data().delaisAttente)||{}, minutes=(v,d)=>(Number(v)>=1&&Number(v)<=120)?Math.round(Number(v)):d;
+  const trp=Number(((doc.exists && doc.data().titresResto)||{}).plafond); PLAFOND_TITRE_RESTO=(trp>=1&&trp<=200)?Math.round(trp*100)/100:25;
   SEUIL_CHRONO_MINUTES=minutes(dl.chrono,5); SEUIL_SERVICE_MINUTES=minutes(dl.plan,10); SEUIL_ALERTE_MINUTES=minutes(dl.addition,5);
   if(typeof majChronos==='function') majChronos();
   if(typeof planMaj==='function' && document.getElementById('tab-plan')) planMaj();
@@ -2977,6 +2978,10 @@ const MODES_PAIEMENT=[
 ];
 // Moyens de paiement sur lesquels on ne rend pas la monnaie : le client peut donner plus que l'addition
 const MODES_SANS_RENDU=['titrerestaurant','chequevacances'];
+// Plafond des titres-restaurant (ajouté le 26/12/2026) : 25 € par jour et par carte (loi en vigueur en 2027).
+// Réglable dans l'admin › Réglages › Titres-restaurant. Au-delà, le reste se paie avec un autre moyen.
+var PLAFOND_TITRE_RESTO=25;
+function plafondTitres(){const n=parseInt(document.getElementById('mixteCartesTR')?.value)||1;return {cartes:Math.max(1,n),max:Math.round(Math.max(1,n)*PLAFOND_TITRE_RESTO*100)/100};}
 function modePaiementInfo(cle){return MODES_PAIEMENT.find(m=>m.cle===cle)||{cle,label:cle,icone:'💰'};}
 function euros(n){return (Math.round((n||0)*100)/100).toFixed(2).replace('.',',')+' €';}
 function lireMontant(v){const n=parseFloat(String(v||'').replace(',','.'));return isNaN(n)?0:Math.round(n*100)/100;}
@@ -3012,6 +3017,11 @@ function afficherModalPaiement(titre,sousTitre){
       <input type="text" inputmode="decimal" class="mixte-input" id="mixte_${m.cle}" placeholder="0,00" oninput="majPaiementMixte()">
       <button class="btn-reste" onclick="mettreLeReste('${m.cle}')">= reste</button>
     </div>`).join('')+`
+    <div class="mixte-row" style="font-size:12px">
+      <span class="mixte-lbl" style="font-size:12px">🍽️ Nombre de cartes titre-restaurant</span>
+      <input type="number" inputmode="numeric" min="1" max="30" class="mixte-input" id="mixteCartesTR" value="1" oninput="majPaiementMixte()">
+      <span style="font-size:11px;color:var(--muted);min-width:70px;text-align:center" id="mixtePlafondTR"></span>
+    </div>
     <div class="mixte-reste" id="mixteReste"></div>
     <button class="btn-valider-modal" id="btnValiderMixte" style="width:100%;margin-top:8px" onclick="validerPaiementMixte()" disabled>✅ Valider le paiement mixte</button>`;
   document.getElementById('paiementMixte').style.display='none';
@@ -3047,7 +3057,9 @@ function etatPaiementMixte(){
   const surplus=reste<0?-reste:0;
   // Un trop-perçu n'est accepté que s'il vient des titres-restaurant / chèques-vacances (pas de rendu monnaie)
   const surplusOk=surplus<=titres+0.001;
-  return {paiements,donne,reste,surplus,valide:paiements.length>0 && reste<=0.004 && surplusOk, surplusOk};
+  const tr=paiements.filter(p=>p.mode==='titrerestaurant').reduce((s,p)=>s+p.montant,0), pl=plafondTitres();
+  const trOk=tr<=pl.max+0.004;
+  return {paiements,donne,reste,surplus,tr,pl,trOk,valide:paiements.length>0 && reste<=0.004 && surplusOk && trOk, surplusOk};
 }
 
 function majPaiementMixte(){
@@ -3055,7 +3067,10 @@ function majPaiementMixte(){
   const el=document.getElementById('mixteReste');
   const btn=document.getElementById('btnValiderMixte');
   if(!el||!btn) return;
-  if(e.reste>0.004){
+  const lp=document.getElementById('mixtePlafondTR'); if(lp) lp.textContent='max '+euros(e.pl.max);
+  if(!e.trOk){
+    el.innerHTML=`<b style="color:var(--red)">⚠️ Titres-restaurant : ${euros(e.tr)} pour ${e.pl.cartes} carte${e.pl.cartes>1?'s':''}</b> — maximum ${euros(PLAFOND_TITRE_RESTO)} par carte, soit ${euros(e.pl.max)}. Le reste se paie autrement (CB, espèces…).`;
+  } else if(e.reste>0.004){
     el.innerHTML=`Reste à payer : <b style="color:var(--red)">${euros(e.reste)}</b>`;
   } else if(e.surplus>0.004){
     el.innerHTML=e.surplusOk
@@ -3077,6 +3092,16 @@ function mettreLeReste(cle){
 
 function choisirPaiementSimple(cle){
   if(!paiementEnCours) return;
+  // Titre-restaurant au-dessus du plafond : on passe en paiement mixte avec le maximum en titres, le reste à payer autrement
+  if(cle==='titrerestaurant' && paiementEnCours.total>PLAFOND_TITRE_RESTO+0.004){
+    basculerPaiementMixte();
+    const ic=document.getElementById('mixteCartesTR'); if(ic) ic.value=1;
+    const it=document.getElementById('mixte_titrerestaurant'); if(it) it.value=PLAFOND_TITRE_RESTO.toFixed(2).replace('.',',');
+    majPaiementMixte();
+    showToast(`🍽️ Titres-restaurant limités à ${euros(PLAFOND_TITRE_RESTO)} par carte — encaisse le reste autrement, ou augmente le nombre de cartes`);
+    setTimeout(()=>{const el=document.getElementById('mixte_cb'); if(el) el.focus();},150);
+    return;
+  }
   const tableNum=paiementEnCours.table;
   if(paiementEnCours.histId){
     const histId=paiementEnCours.histId, total=paiementEnCours.total;
