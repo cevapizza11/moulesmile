@@ -404,7 +404,7 @@ body{background:var(--bg);color:var(--text)}
 
 <div class="header">
   <h1><span class="brand-mark">M</span>Moule <em>&amp;</em> Smile</h1>
-  <div class="build-mini">v.29/12/2026 19:50</div>
+  <div class="build-mini">v.29/12/2026 21:05</div>
   <div class="header-badges">
     <button id="btnLangue" class="theme-btn" style="font-size:11px;font-weight:bold;letter-spacing:.3px" onclick="cycleLangueClient()" title="Language / Langue / Sprache / Idioma">FR</button>
     <button id="btnTheme" class="theme-btn" onclick="cycleTheme()" title="Affichage : automatique / clair / sombre">🌓</button>
@@ -701,7 +701,7 @@ body{background:var(--bg);color:var(--text)}
   </div>
 </div>
 
-<div class="version">v.29/12/2026 19:50 — Moule & Smile</div>
+<div class="version">v.29/12/2026 21:05 — Moule & Smile</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -828,13 +828,13 @@ function entrerModeAttente(d){
   modeAttente=true; numeroAttente=d.numero; tableNum=null; jetonEnCours=true;
   document.getElementById('tableBadge').style.display='inline-block';
   document.getElementById('tableNumHeader').textContent='File '+d.numero;
-  renderTuilesAccueil();
+  renderTuilesAccueil(); renderTabs();
   if(!etaitAttente) showScreen('screenAccueil');
 }
 function sortirModeAttente(d){
   modeAttente=false; numeroAttente=null;
   document.getElementById('tableNumHeader').textContent=tableNum;
-  renderTuilesAccueil();
+  renderTuilesAccueil(); renderTabs();
   showToast('🍽️ Votre table est prête : toute la carte est disponible');
 }
 
@@ -1284,6 +1284,7 @@ function renderTabs(){
   const categoriesActives=c.categoriesActives||{};
   document.getElementById('catTabs').innerHTML=c.categories
     .filter(cat=>categoriesActives[cat.id]!==false)
+    .filter(cat=>!modeAttente||getGroupeAperoIds(c).includes(cat.id)) // en attente : apéro seulement
     .map(cat=>
       `<div class="cat-tab ${cat.id===catActive?'active':''}" onclick="selectCat('${cat.id}')">${cat.nom}</div>`
     ).join('');
