@@ -512,7 +512,7 @@ input,select,button,textarea{font-family:inherit}
 
 <!-- HEADER -->
 <div class="header">
-  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.29/12/2026 21:20</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
+  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.29/12/2026 21:10</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
   <div class="stats-row">
     <div class="stat"><div class="num" id="statNouv">0</div><div class="lbl">Nouvelles</div></div>
     <div class="stat"><div class="num" id="statAdd">0</div><div class="lbl">Additions</div></div>
@@ -820,7 +820,7 @@ input,select,button,textarea{font-family:inherit}
   </div>
 </div>
 
-<div class="version">v.29/12/2026 21:20 — Moule & Smile · Caisse</div>
+<div class="version">v.29/12/2026 21:10 — Moule & Smile · Caisse</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -1138,11 +1138,23 @@ function libelleFile(n){ return 'A'+String(n).padStart(2,'0'); }
 function libelleCmd(cmd){
   if(cmd.table!=null) return libelleCmd(cmd);
   const j=allJetons[cmd.jeton];
-  return '⏳ File '+(j&&j.numero!=null?libelleFile(j.numero):(cmd.numeroAttente||'?'));
+  return '⏳ File '+(j?libelleFile(numFileJeton(j)):(cmd.numeroAttente||'?'));
 }
 // Prochain numéro de file : compteur propre aux QR « en attente », repart de A01 sans QR en attente
+// Clé du service en cours (AAAA-MM-JJ, le service commence à 5h) : le compteur de file repart de A01 à 5h
+function clefServiceFile(){
+  const d=getDebutService().toDate();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+// Numéro de file affiché : fileNum (QR d'avance) ou, pour les anciens QR en attente, numero
+function numFileJeton(j){ return (j.fileNum!=null)?j.fileNum:j.numero; }
+// Prochain numéro de file du service en cours : continue toute la journée, remis à zéro à 5h
 function prochainNumeroFile(){
-  const nums=Object.values(allJetons).filter(j=>j.statut==='en_attente').map(j=>Number(j.numero)||0);
+  const cle=clefServiceFile();
+  const nums=Object.values(allJetons).filter(j=>
+      (j.serviceFile===cle && j.fileNum!=null) ||
+      (j.statut==='en_attente' && j.serviceFile==null)   // anciens QR d'avance sans compteur
+    ).map(j=>Number(numFileJeton(j))||0);
   return (nums.length?Math.max(...nums):0)+1;
 }
 function libelleTable(t){
@@ -1203,7 +1215,7 @@ function renderJetons(){
     const sousLibelle=estEmploye?`🍽️ ${j.employeNom||'Employé'}`:(actif?'Table '+j.table+(j.couverts?' ('+j.couverts+'p)':''):(enAttente?libelleAttente(j.token):'Libre'));
     return `<div class="jeton-pastille ${classe}" style="position:relative">
       <div onclick="ouvrirModalJeton('${j.id}',${j.numero})">
-        <div class="jp-num">${estEmploye?'🍽️':'🎫'} ${enAttente?libelleFile(j.numero):j.numero}</div>
+        <div class="jp-num">${estEmploye?'🍽️':'🎫'} ${enAttente?libelleFile(numFileJeton(j)):j.numero}</div>
         <div class="jp-sub">${sousLibelle}</div>
       </div>
       ${actif?`<button class="jp-print" onclick="event.stopPropagation();imprimerTicketJeton(${j.numero},'${j.token}',${j.table},null,${estEmploye?`'${(j.employeNom||'').replace(/'/g,"\\'")}'`:'null'});showToast('🖨️ Réimpression jeton n°${j.numero}')" title="Réimprimer">🖨️</button>`:''}
@@ -1916,13 +1928,13 @@ async function imprimerJetonAvance(){
     const numeroDepart=prochainNumeroFile();
     const jetons=[];
     for(let i=0;i<nb;i++){
-      jetons.push({numero:numeroDepart+i, token:genererTokenJeton()});
+      jetons.push({numero:numeroDepart+i, fileNum:numeroDepart+i, token:genererTokenJeton()});
     }
 
     const batch=db.batch();
     jetons.forEach(j=>{
       const ref=db.collection('jetons').doc(j.token);
-      batch.set(ref,{numero:j.numero, token:j.token, statut:'en_attente', table:null, couverts:null, unites:null, jetable:true});
+      batch.set(ref,{numero:j.numero, fileNum:j.fileNum, serviceFile:clefServiceFile(), token:j.token, statut:'en_attente', table:null, couverts:null, unites:null, jetable:true});
     });
     await batch.commit();
 
@@ -1945,7 +1957,7 @@ function imprimerTicketsJetonAvance(jetons,printWin){
       <div class="title">🐚 MOULE & SMILE</div>
       <div class="sub">Bienvenue ! Votre table va vous être attribuée</div>
       <div class="qr" id="qr_${j.numero}"></div>
-      <div class="footer">File ${libelleFile(j.numero)}<br>À usage unique — ne pas transférer</div>
+      <div class="footer">File ${libelleFile(numFileJeton(j))}<br>À usage unique — ne pas transférer</div>
     </div>`).join('');
 
   const scriptsQr=jetons.map(j=>`
@@ -2169,7 +2181,7 @@ function verifierAttentesNonAttribuees(){
     const total=cs.reduce((s,c)=>s+(c.total||0),0);
     const heure=new Date(premiere).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
     db.collection('jetons').doc(j.token).update({alerteAttente:true}).catch(()=>{});
-    db.collection('alertes').add({type:'attente_non_attribuee',table:null,numero:j.numero,jeton:j.token,total:total,heure:heure,
+    db.collection('alertes').add({type:'attente_non_attribuee',table:null,numero:j.numero,fileNum:numFileJeton(j),jeton:j.token,total:total,heure:heure,
       timestamp:firebase.firestore.FieldValue.serverTimestamp(),statut:'nouvelle'}).catch(e=>console.error(e));
   });
 }
@@ -2192,7 +2204,7 @@ function renderAlertes(){
   container.innerHTML=bilan+alertes.map(a=>{
     const estServeur=a.type==='serveur';
     const estAttente=a.type==='attente_non_attribuee';
-    const titre=estAttente?`⏳ File ${libelleFile(a.numero)} : servie mais pas installée`:(estServeur?`🙋 Table ${a.table} appelle un serveur`:`🔔 Table ${a.table} demande l'addition`);
+    const titre=estAttente?`⏳ File ${libelleFile(a.fileNum!=null?a.fileNum:a.numero)} : servie mais pas installée`:(estServeur?`🙋 Table ${a.table} appelle un serveur`:`🔔 Table ${a.table} demande l'addition`);
     const sub=estServeur
       ?`🕐 ${a.heure||'--:--'}`
       :`🕐 ${a.heure||'--:--'} — Total estimé : <strong style="color:var(--gold)">${(a.total||0).toFixed(2).replace('.',',')} €</strong>`;
