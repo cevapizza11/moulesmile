@@ -512,7 +512,7 @@ input,select,button,textarea{font-family:inherit}
 
 <!-- HEADER -->
 <div class="header">
-  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.29/12/2026 21:25</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
+  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.29/12/2026 21:30</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
   <div class="stats-row">
     <div class="stat"><div class="num" id="statNouv">0</div><div class="lbl">Nouvelles</div></div>
     <div class="stat"><div class="num" id="statAdd">0</div><div class="lbl">Additions</div></div>
@@ -820,7 +820,7 @@ input,select,button,textarea{font-family:inherit}
   </div>
 </div>
 
-<div class="version">v.29/12/2026 21:25 — Moule & Smile · Caisse</div>
+<div class="version">v.29/12/2026 21:30 — Moule & Smile · Caisse</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -3626,9 +3626,11 @@ body.plan-plein #planFermerPlein{display:block}
     <div class="modal-sub" id="ppSub"></div>
     <div style="text-align:left;font-size:11px;color:var(--gold);font-weight:bold;margin:10px 0 4px">👥 Nombre de couverts (personnes)</div>
     <input type="number" class="pwd-input" id="ppCouverts" inputmode="numeric" min="1" max="30" style="font-size:16px;letter-spacing:normal">
+    <div style="text-align:left;font-size:11px;color:var(--gold);font-weight:bold;margin:10px 0 4px">🎫 Jeton QR</div>
+    <select class="pwd-input" id="ppJeton" style="font-size:16px;letter-spacing:normal" onchange="ppMajBouton()"></select>
     <div class="modal-actions">
       <button class="btn-annuler-modal" onclick="planFermer('modalPlanPlacer')">Annuler</button>
-      <button class="btn-valider-modal" onclick="planValiderPlacement()">🖨️ Placer et imprimer le jeton</button>
+      <button class="btn-valider-modal" id="ppBtnValider" onclick="planValiderPlacement()">🖨️ Placer et imprimer le jeton</button>
     </div>
   </div>
 </div>
@@ -3793,7 +3795,7 @@ function planOuvrirInfo(num,e){
     const add=e.add;
     titre.textContent=`${e.etat==='addition'?'🔴':'🟠'} Table ${tables.join(' + ')}`;
     corps.innerHTML=
-      `<div class="plan-info-l"><span>Jeton</span><b>n°${planEsc(j.numero)}</b></div>`+
+      `<div class="plan-info-l"><span>Jeton</span><b>${j.fileNum!=null?'File '+libelleFile(j.fileNum)+' · ':''}n°${planEsc(j.numero)}</b></div>`+
       `<div class="plan-info-l"><span>Couverts</span><b>${j.couverts?planEsc(j.couverts):'—'}</b></div>`+
       `<div class="plan-info-l"><span>Arrivée</span><b>${d?d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+' ('+Math.max(0,Math.round((Date.now()-d.getTime())/60000))+' min)':'—'}</b></div>`+
       `<div class="plan-info-l" ${add&&add.commandes&&add.commandes.length?`style="cursor:pointer" onclick="planDetailAddition(${Number(j.table)})"`:''}><span>Addition en cours${add&&add.commandes&&add.commandes.length?' ▸':''}</span><b>${add&&typeof add.total==='number'?add.total.toFixed(2).replace('.',',')+' €':'aucune commande'}</b></div>`+
@@ -3831,7 +3833,19 @@ function planOuvrirPlacement(){
   document.getElementById('ppTitre').textContent=`🪑 Table ${planSel.join(' + ')}`;
   document.getElementById('ppSub').textContent=`${planSel.length} table${planSel.length>1?'s':''} · ${places} places`;
   document.getElementById('ppCouverts').value=places||'';
+  // Liste : QR d'avance déjà imprimés et pas encore attribués (A01, A02…) + nouveau jeton
+  const attente=Object.values(allJetons).filter(j=>j.statut==='en_attente')
+    .sort((a,b)=>numFileJeton(a)-numFileJeton(b));
+  const sel=document.getElementById('ppJeton');
+  sel.innerHTML=`<option value="">🆕 Nouveau jeton (à imprimer)</option>`+
+    attente.map(j=>`<option value="${planEsc(j.token)}">${libelleFile(numFileJeton(j))} — déjà imprimé</option>`).join('');
+  sel.value='';
+  ppMajBouton();
   document.getElementById('modalPlanPlacer').classList.add('visible');
+}
+function ppMajBouton(){
+  const b=document.getElementById('ppBtnValider');
+  b.textContent=document.getElementById('ppJeton').value?'✅ Placer sur ce QR':'🖨️ Placer et imprimer le jeton';
 }
 
 async function planValiderPlacement(){
@@ -3841,6 +3855,23 @@ async function planValiderPlacement(){
   const prises=tables.filter(n=>planEtatTable(n).etat!=='libre');
   if(prises.length){showToast(`⚠️ Table ${prises.join(', ')} n'est plus libre`);planSel=planSel.filter(n=>!prises.includes(n));planFermer('modalPlanPlacer');planMaj();return;}
   const couverts=parseInt(document.getElementById('ppCouverts').value)||null;
+  const tokenAvance=document.getElementById('ppJeton').value;
+  if(tokenAvance){
+    // QR d'avance déjà imprimé : on l'attribue à la table, sans réimpression
+    planFermer('modalPlanPlacer');
+    try{
+      const j=allJetons[tokenAvance];
+      if(!j||j.statut!=='en_attente'){showToast('⚠️ Ce QR n\'est plus disponible');return;}
+      await migrerCommandesAttente(tokenAvance,tables[0]);
+      await db.collection('jetons').doc(tokenAvance).update({
+        statut:'actif', table:tables[0], tables, couverts, unites:tables.length, alerteAttente:false,
+        timestamp:firebase.firestore.FieldValue.serverTimestamp()
+      });
+      planSel=[];planMaj();
+      showToast(`✅ ${libelleFile(numFileJeton(j))} attribué — Table ${tables.join(' + ')}`);
+    }catch(e){console.error(e);showToast('❌ Erreur attribution du QR');}
+    return;
+  }
   // La fenêtre d'impression s'ouvre au clic, sinon le navigateur la bloque
   const printWin=window.open('','_blank','width=420,height=500');
   if(!printWin){showToast('⚠️ Fenêtre d\'impression bloquée par le navigateur — autorisez les popups pour ce site');return;}
