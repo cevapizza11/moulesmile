@@ -119,7 +119,7 @@
   <a href="outils.html">← Outils</a>
   <div style="display:flex;gap:10px;align-items:center">
     <button class="btn-deco" onclick="deconnexion()">Déconnexion</button>
-    <span class="version">v.02/11/2026 11:40</span>
+    <span class="version">v.29/12/2026 21:20</span>
   </div>
 </div>
 
@@ -400,6 +400,21 @@ function genererToken(){
   return Array.from(bytes,b=>b.toString(36).padStart(2,'0')).join('').slice(0,12);
 }
 
+// Numéro de file (A01, A02…) : même règle que la caisse — continu dans le service, remis à zéro à 5h
+function clefServiceFile(){
+  const d=new Date(); if(d.getHours()<5) d.setDate(d.getDate()-1);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function numFileJeton(j){ return (j.fileNum!=null)?j.fileNum:j.numero; }
+function libelleFile(n){ return 'A'+String(n).padStart(2,'0'); }
+function prochainNumeroFile(){
+  const cle=clefServiceFile();
+  const tous=Object.values(tousJetons||{});
+  const nums=tous.filter(j=>(j.serviceFile===cle && j.fileNum!=null)||(j.statut==='en_attente' && j.serviceFile==null))
+    .map(j=>Number(numFileJeton(j))||0);
+  return (nums.length?Math.max(...nums):0)+1;
+}
+
 async function prochainNumero(){
   // Numérotation commune avec la caisse : jamais de doublon entre lot, jetables et repas employés.
   const snap=await db.collection('jetons').orderBy('numero','desc').limit(1).get();
@@ -549,15 +564,16 @@ async function validerAvance(){
   setStatut('⏳ Création des jetons...');
   try{
     const depart=await prochainNumero();
+    const departFile=prochainNumeroFile();
     const jetons=[];
-    for(let i=0;i<nb;i++) jetons.push({numero:depart+i, token:genererToken()});
+    for(let i=0;i<nb;i++) jetons.push({numero:depart+i, fileNum:departFile+i, token:genererToken()});
     const batch=db.batch();
     jetons.forEach(j=>batch.set(db.collection('jetons').doc(j.token),{
-      numero:j.numero, token:j.token, statut:'en_attente', table:null, couverts:null, unites:null, jetable:true,
+      numero:j.numero, fileNum:j.fileNum, serviceFile:clefServiceFile(), token:j.token, statut:'en_attente', table:null, couverts:null, unites:null, jetable:true,
       timestamp:firebase.firestore.FieldValue.serverTimestamp()
     }));
     await batch.commit();
-    setStatut(`✅ ${nb} jeton(s) en attente créé(s) — n°${depart}${nb>1?' à n°'+(depart+nb-1):''}`);
+    setStatut(`✅ ${nb} jeton(s) en attente créé(s) — ${libelleFile(departFile)}${nb>1?' à '+libelleFile(departFile+nb-1):''}`);
     montrerPret(jetons, `${nb} jeton(s) en attente — n°${depart}${nb>1?' à n°'+(depart+nb-1):''}<br>Attribuez une table avec ✅ Table quand le client est installé.`, {avance:true});
   }catch(e){ erreur('création des jetons', e); }
 }
@@ -660,13 +676,13 @@ window.onload=function(){setTimeout(function(){window.print();setTimeout(functio
 function imprimerSerie(win, tickets){
   const base=baseUrl();
   const etiquettes=tickets.map((t,i)=>`<div class="etiquette" id="t_${i}"><div class="title">🐚 MOULE & SMILE</div>
-<div class="sub">${t.sub}</div><div id="qr_${t.numero}" class="qr"></div>
-<div class="footer">Jeton n°${t.numero}<br>${t.footer}</div></div>`).join('');
+<div class="sub">${t.sub}</div>${t.big?`<div class="big">${t.big}</div>`:''}<div id="qr_${t.numero}" class="qr"></div>
+<div class="footer">${t.big?'':'Jeton n°'+t.numero+'<br>'}${t.footer}</div></div>`).join('');
   const scripts=tickets.map(t=>`new QRCode(document.getElementById('qr_${t.numero}'),{text:"${base}?j=${t.token}",width:160,height:160,colorDark:"#000000",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H});`).join('');
   win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Impression des jetons</title>
 <style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial,Helvetica,sans-serif;color:#000;background:white;-webkit-print-color-adjust:exact}
 .etiquette{width:80mm;margin:0 auto;padding:8mm;text-align:center;font-weight:900;display:none}
-.etiquette.on{display:block}.title{font-size:15px;margin-bottom:4px}
+.etiquette.on{display:block}.big{font-size:34px;font-weight:900;margin:6px 0}.title{font-size:15px;margin-bottom:4px}
 .sub{font-size:10px;margin-bottom:10px;border-bottom:2px dashed black;padding-bottom:6px}
 .qr{display:flex;justify-content:center;margin:10px 0}.footer{font-size:10px;margin-top:10px;border-top:2px dashed black;padding-top:6px}
 .ctrl{font-family:Arial,sans-serif;text-align:center;padding:12px;background:#111;color:#fff}
@@ -724,6 +740,7 @@ window.onload=function(){ setTimeout(imprimerSuivant,400); };
 
 function imprimerPlusieurs(win, jetons){
   imprimerSerie(win, jetons.map(j=>({numero:j.numero, token:j.token,
+    big:(j.fileNum!=null?'File '+libelleFile(j.fileNum):''),
     sub:'Bienvenue ! Votre table va vous être attribuée', footer:'À usage unique — ne pas transférer'})));
 }
 
