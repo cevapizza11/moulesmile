@@ -1136,7 +1136,7 @@ let jetonEnCoursActivation=null;
 // Numéro de file : lettre A + 2 chiffres (A01, A02…), sur les QR « en attente » uniquement
 function libelleFile(n){ return 'A'+String(n).padStart(2,'0'); }
 function libelleCmd(cmd){
-  if(cmd.table!=null) return libelleCmd(cmd);
+  if(cmd.table!=null) return libelleTable(cmd.table);
   const j=allJetons[cmd.jeton];
   return '⏳ File '+(j?libelleFile(numFileJeton(j)):(cmd.numeroAttente||'?'));
 }
