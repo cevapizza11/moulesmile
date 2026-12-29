@@ -404,7 +404,7 @@ body{background:var(--bg);color:var(--text)}
 
 <div class="header">
   <h1><span class="brand-mark">M</span>Moule <em>&amp;</em> Smile</h1>
-  <div class="build-mini">v.26/12/2026 16:20</div>
+  <div class="build-mini">v.29/12/2026 19:50</div>
   <div class="header-badges">
     <button id="btnLangue" class="theme-btn" style="font-size:11px;font-weight:bold;letter-spacing:.3px" onclick="cycleLangueClient()" title="Language / Langue / Sprache / Idioma">FR</button>
     <button id="btnTheme" class="theme-btn" onclick="cycleTheme()" title="Affichage : automatique / clair / sombre">🌓</button>
@@ -701,7 +701,7 @@ body{background:var(--bg);color:var(--text)}
   </div>
 </div>
 
-<div class="version">v.26/12/2026 16:20 — Moule & Smile</div>
+<div class="version">v.29/12/2026 19:50 — Moule & Smile</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -792,6 +792,9 @@ try{
   }
 }catch(e){}
 let jetonEnCours=false; // évite de relancer showScreen('screenCouverts') à chaque tick du listener
+let modeAttente=false, numeroAttente=null; // QR « en attente » : apéro seulement, table pas encore attribuée
+// Table à inscrire sur une commande : aucune tant que le QR est « en attente »
+function tableCommande(){ return modeAttente?null:tableNum; }
 
 // Fin de repas (23/10/2026) : quand la caisse encaisse l'addition, elle ferme le jeton de la table.
 // Au lieu de « QR pas encore activé », le client voit « Merci de votre visite » (+ avis Google si activé).
@@ -818,11 +821,30 @@ function masquerBlocageJeton(){
   document.getElementById('screenJetonBloque').classList.remove('visible');
 }
 
+// ===== File d'attente : QR « en attente » =====
+function entrerModeAttente(d){
+  const etaitAttente=modeAttente;
+  masquerBlocageJeton();
+  modeAttente=true; numeroAttente=d.numero; tableNum=null; jetonEnCours=true;
+  document.getElementById('tableBadge').style.display='inline-block';
+  document.getElementById('tableNumHeader').textContent='File '+d.numero;
+  renderTuilesAccueil();
+  if(!etaitAttente) showScreen('screenAccueil');
+}
+function sortirModeAttente(d){
+  modeAttente=false; numeroAttente=null;
+  document.getElementById('tableNumHeader').textContent=tableNum;
+  renderTuilesAccueil();
+  showToast('🍽️ Votre table est prête : toute la carte est disponible');
+}
+
 if(!jetonToken){
   afficherBlocageJeton('Accès protégé','Merci de scanner le QR code présent sur votre table pour commander.');
 } else authPret.then(()=>{
   db.collection('jetons').doc(jetonToken).onSnapshot(doc=>{
     if(repasTermine) return; // repas terminé sur ce téléphone : on reste sur « Merci de votre visite »
+    const dAttente=doc.exists?doc.data():null;
+    if(dAttente && dAttente.statut==='en_attente'){ entrerModeAttente(dAttente); return; }
     if(!doc.exists || doc.data().statut!=='actif'){
       // Le jeton vient de se fermer pendant le repas (addition encaissée), ou fermé il y a peu → fin de repas
       if(jetonEnCours || finRepasRecente()){ jetonEnCours=false; afficherFinRepas(); return; }
@@ -839,6 +861,7 @@ if(!jetonToken){
     modeEmploye=(d.type==='employe');
     employeNom=d.employeNom||'';
     pointsBudgetEmploye=d.pointsBudget||10;
+    if(modeAttente){ sortirModeAttente(d); return; }
     if(!jetonEnCours){
       jetonEnCours=true;
       nbAdultes=1;nbEnfants=0;
@@ -1340,7 +1363,8 @@ function renderTuilesAccueil(){
   const grid=document.getElementById('tuilesGrid');
   if(!grid) return;
   const categoriesActives=c.categoriesActives||{};
-  const categoriesVisibles=c.categories.filter(cat=>categoriesActives[cat.id]!==false);
+  const categoriesVisibles=c.categories.filter(cat=>categoriesActives[cat.id]!==false)
+    .filter(cat=>!modeAttente||getGroupeAperoIds(c).includes(cat.id)); // en attente : apéro seulement
 
   const regroupementActif=c.groupeApero!==false; // réglage admin, activé par défaut
   const groupeIds=getGroupeAperoIds(c);
@@ -1830,6 +1854,7 @@ function majBoutonAppelServeur(){
 }
 setInterval(majBoutonAppelServeur,5000);
 async function appelerServeur(){
+  if(modeAttente){showToast('🙋 Le serveur vous installera à table, merci de patienter');return;}
   if(!tableNum){showToast('⚠️ Aucune table sélectionnée');return;}
   if(finAttenteServeur()>Date.now()){showToast('⏳ Un serveur est déjà prévenu, merci de patienter encore un peu.');return;}
   try{
@@ -2014,7 +2039,7 @@ async function validerAvantAddition(){
   const totalPoints=panierAvantAddition.reduce((s,p)=>s+(p.points||0),0);
   try{
     await db.collection('commandes').add({
-      table:tableNum,
+      table:tableCommande(),
       jeton:jetonToken||null, // vérifié par les règles : jeton ouvert pour cette table
       couverts:nbCouverts||null,
       nbAdultes:nbAdultes!=null?nbAdultes:null,
@@ -2054,7 +2079,7 @@ async function validerCommande(){
   const heure=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
   try{
     await db.collection('commandes').add({
-      table:tableNum,
+      table:tableCommande(),
       jeton:jetonToken||null, // vérifié par les règles : jeton ouvert pour cette table
       couverts:nbCouverts||null,
       nbAdultes:nbAdultes!=null?nbAdultes:null,
@@ -2411,7 +2436,7 @@ async function validerRecharge(){
   const b=document.getElementById('rcValider'); b.disabled=true; b.textContent='Envoi…';
   try{
     await db.collection('commandes').add({
-      table:tableNum, jeton:jetonToken||null, couverts:nbCouverts||null,
+      table:tableCommande(), jeton:jetonToken||null, couverts:nbCouverts||null,
       nbAdultes:nbAdultes!=null?nbAdultes:null, nbEnfants:nbEnfants!=null?nbEnfants:0,
       items, total:0, totalPoints:0,
       timestamp:firebase.firestore.FieldValue.serverTimestamp(), statut:'nouvelle',
@@ -2560,7 +2585,7 @@ async function validerRelanceBoisson(){
   try{
     // Même format qu'une commande normale (validerCommande)
     await db.collection('commandes').add({
-      table:tableNum,
+      table:tableCommande(),
       jeton:jetonToken||null,
       couverts:nbCouverts||null,
       nbAdultes:nbAdultes!=null?nbAdultes:null,

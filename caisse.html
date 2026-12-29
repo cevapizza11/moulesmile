@@ -512,7 +512,7 @@ input,select,button,textarea{font-family:inherit}
 
 <!-- HEADER -->
 <div class="header">
-  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.26/12/2026 11:45</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
+  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.29/12/2026 19:50</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
   <div class="stats-row">
     <div class="stat"><div class="num" id="statNouv">0</div><div class="lbl">Nouvelles</div></div>
     <div class="stat"><div class="num" id="statAdd">0</div><div class="lbl">Additions</div></div>
@@ -820,7 +820,7 @@ input,select,button,textarea{font-family:inherit}
   </div>
 </div>
 
-<div class="version">v.26/12/2026 11:45 — Moule & Smile · Caisse</div>
+<div class="version">v.29/12/2026 19:50 — Moule & Smile · Caisse</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -915,7 +915,7 @@ db.collection('config').doc('carte_v2').onSnapshot(doc=>{
   // Délais d'attente réglés dans l'admin (Réglages › Délais d'attente) ; sinon 5 / 10 / 5 min
   const dl=(doc.exists && doc.data().delaisAttente)||{}, minutes=(v,d)=>(Number(v)>=1&&Number(v)<=120)?Math.round(Number(v)):d;
   const trp=Number(((doc.exists && doc.data().titresResto)||{}).plafond); PLAFOND_TITRE_RESTO=(trp>=1&&trp<=200)?Math.round(trp*100)/100:25;
-  SEUIL_CHRONO_MINUTES=minutes(dl.chrono,5); SEUIL_SERVICE_MINUTES=minutes(dl.plan,10); SEUIL_ALERTE_MINUTES=minutes(dl.addition,5);
+  SEUIL_CHRONO_MINUTES=minutes(dl.chrono,5); SEUIL_SERVICE_MINUTES=minutes(dl.plan,10); SEUIL_ALERTE_MINUTES=minutes(dl.addition,5); SEUIL_FILE_MINUTES=minutes(dl.file,60);
   if(typeof majChronos==='function') majChronos();
   if(typeof planMaj==='function' && document.getElementById('tab-plan')) planMaj();
   // Produits à afficher dans l'onglet Cuisine (cochés dans l'admin) : id produit → libellé de regroupement
@@ -1188,7 +1188,7 @@ function renderJetons(){
     const enAttente=j.statut==='en_attente';
     const estEmploye=j.type==='employe';
     const classe=(actif?'actif':(enAttente?'en-attente':'libre'))+(estEmploye?' jeton-employe':'');
-    const sousLibelle=estEmploye?`🍽️ ${j.employeNom||'Employé'}`:(actif?'Table '+j.table+(j.couverts?' ('+j.couverts+'p)':''):(enAttente?'⏳ À attribuer':'Libre'));
+    const sousLibelle=estEmploye?`🍽️ ${j.employeNom||'Employé'}`:(actif?'Table '+j.table+(j.couverts?' ('+j.couverts+'p)':''):(enAttente?libelleAttente(j.token):'Libre'));
     return `<div class="jeton-pastille ${classe}" style="position:relative">
       <div onclick="ouvrirModalJeton('${j.id}',${j.numero})">
         <div class="jp-num">${estEmploye?'🍽️':'🎫'} ${j.numero}</div>
@@ -1787,8 +1787,9 @@ async function validerActivationJeton(){
   const couverts=parseInt(document.getElementById('jetonCouvertsInput').value)||null;
   const unites=parseInt(document.getElementById('jetonUnitesInput').value)||1;
   try{
+    await migrerCommandesAttente(jetonEnCoursActivation,val);
     await db.collection('jetons').doc(jetonEnCoursActivation).update({
-      statut:'actif', table:val, couverts, unites,
+      statut:'actif', table:val, couverts, unites, alerteAttente:false,
       timestamp:firebase.firestore.FieldValue.serverTimestamp()
     });
     showToast(`✅ Jeton activé — Table ${val}`);
@@ -2055,6 +2056,7 @@ window.onload=function(){setTimeout(()=>{window.print();setTimeout(()=>window.cl
 // ============================================================
 // ALERTE — TABLE EN ATTENTE D'ENCAISSEMENT DEPUIS TROP LONGTEMPS
 // ============================================================
+var SEUIL_FILE_MINUTES=60; // file d'attente servie non installée : réglable dans l'admin › Délais d'attente
 var SEUIL_ALERTE_MINUTES=5; // réglable dans l'admin › Réglages › Délais d'attente (5 par défaut)
 let dernierBeepRetard=0;
 
@@ -2125,13 +2127,60 @@ function updateStats(){
 // ============================================================
 // RENDER — ALERTES (demandes d'addition)
 // ============================================================
+// ===== File d'attente (QR « en attente ») =====
+function commandesAttenteDuJeton(token){
+  return Object.values(allAdditions).filter(c=>c.jeton===token && c.table==null);
+}
+function libelleAttente(token){
+  const cs=commandesAttenteDuJeton(token);
+  if(!cs.length) return '⏳ À attribuer';
+  const total=cs.reduce((s,c)=>s+(c.total||0),0);
+  return `⏳ À attribuer · ${cs.length} cmd · ${total.toFixed(2).replace('.',',')} €`;
+}
+// Au moment de l'attribution : les commandes de la file passent sur l'addition de la table
+async function migrerCommandesAttente(token,table){
+  const snap=await db.collection('commandes').where('jeton','==',token).where('table','==',null).get();
+  if(snap.empty) return;
+  const b=db.batch();
+  snap.docs.forEach(d=>b.update(d.ref,{table:table,attente:false}));
+  await b.commit();
+}
+function verifierAttentesNonAttribuees(){
+  const maintenant=Date.now();
+  Object.values(allJetons).forEach(j=>{
+    if(j.statut!=='en_attente'||j.alerteAttente) return;
+    const cs=commandesAttenteDuJeton(j.token);
+    if(!cs.length) return;
+    const dates=cs.map(c=>c.timestamp&&c.timestamp.toMillis?c.timestamp.toMillis():maintenant);
+    const premiere=Math.min(...dates);
+    if(maintenant-premiere<SEUIL_FILE_MINUTES*60000) return; // délai réglable dans l'admin
+    const total=cs.reduce((s,c)=>s+(c.total||0),0);
+    const heure=new Date(premiere).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+    db.collection('jetons').doc(j.token).update({alerteAttente:true}).catch(()=>{});
+    db.collection('alertes').add({type:'attente_non_attribuee',table:null,numero:j.numero,jeton:j.token,total:total,heure:heure,
+      timestamp:firebase.firestore.FieldValue.serverTimestamp(),statut:'nouvelle'}).catch(e=>console.error(e));
+  });
+}
+setInterval(verifierAttentesNonAttribuees,60000);
+// Bilan du service : nombre et montant des files servies mais jamais installées
+function bilanAttentesService(){
+  const debut=getDebutService();
+  const debutMs=debut instanceof Date?debut.getTime():(debut.toMillis?debut.toMillis():0);
+  const liste=Object.values(allAlertes).filter(a=>a.type==='attente_non_attribuee' && (a.timestamp?.toMillis?a.timestamp.toMillis():0)>=debutMs);
+  if(!liste.length) return '';
+  const total=liste.reduce((s,a)=>s+(a.total||0),0);
+  return `<div class="alerte-card" style="border-color:var(--gold)"><div class="alerte-info"><div class="alerte-titre">📊 Bilan du service — file d'attente</div><div class="alerte-sub">${liste.length} file(s) servie(s) non installée(s) · ${total.toFixed(2).replace('.',',')} €</div></div></div>`;
+}
+
 function renderAlertes(){
   const container=document.getElementById('alertesContainer');
   const alertes=Object.values(allAlertes).filter(a=>a.statut==='nouvelle');
-  if(!alertes.length){container.innerHTML='';return;}
-  container.innerHTML=alertes.map(a=>{
+  const bilan=bilanAttentesService();
+  if(!alertes.length){container.innerHTML=bilan;return;}
+  container.innerHTML=bilan+alertes.map(a=>{
     const estServeur=a.type==='serveur';
-    const titre=estServeur?`🙋 Table ${a.table} appelle un serveur`:`🔔 Table ${a.table} demande l'addition`;
+    const estAttente=a.type==='attente_non_attribuee';
+    const titre=estAttente?`⏳ File ${a.numero} : servie mais pas installée`:(estServeur?`🙋 Table ${a.table} appelle un serveur`:`🔔 Table ${a.table} demande l'addition`);
     const sub=estServeur
       ?`🕐 ${a.heure||'--:--'}`
       :`🕐 ${a.heure||'--:--'} — Total estimé : <strong style="color:var(--gold)">${(a.total||0).toFixed(2).replace('.',',')} €</strong>`;
@@ -2247,7 +2296,7 @@ function renderCommandesDeux(){
       const items=cmd.items||[];
       return `<div class="cmd-card ${cmd.statut||'nouvelle'}">
         <div class="cmd-header">
-          <div class="cmd-table">Table ${cmd.table} <span class="badge-prio">👥 2 pers.</span></div>
+          <div class="cmd-table">${cmd.table!=null?'Table '+cmd.table:'File '+((allJetons[cmd.jeton]||{}).numero||'?')} <span class="badge-prio">👥 2 pers.</span></div>
           <div class="cmd-meta">
             <div class="cmd-heure">🕐 ${cmd.heure||'--:--'}</div>${chronoCommande(cmd)}
             <div class="cmd-statut" style="color:${statutColors[cmd.statut]||'var(--muted)'}">${statutLabels[cmd.statut]||''}</div>
