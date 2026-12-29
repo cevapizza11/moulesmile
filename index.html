@@ -334,6 +334,8 @@ input,select,button,textarea{font-family:inherit}
 }
 .modal-box::before,.upsell-box::before{content:"";display:block;width:40px;height:4px;border-radius:4px;background:var(--line-strong);margin:0 auto 16px}
 .modal-box::before,.upsell-box::before{display:none !important}
+.mode-attente .steps-list,.mode-attente .btn-rouge{display:none !important}
+.mode-attente .confirm-attente{display:block !important}
 @keyframes monte{from{transform:translateY(30px);opacity:.4}to{transform:none;opacity:1}}
 .modal-box h3,.upsell-box h3{color:var(--text);font-family:var(--font-display);font-weight:400;font-size:26px}
 .modal-item,.upsell-item{background:var(--surface-2);border:1px solid var(--line);border-radius:14px}
@@ -404,7 +406,7 @@ body{background:var(--bg);color:var(--text)}
 
 <div class="header">
   <h1><span class="brand-mark">M</span>Moule <em>&amp;</em> Smile</h1>
-  <div class="build-mini">v.29/12/2026 21:05</div>
+  <div class="build-mini">v.29/12/2026 21:30</div>
   <div class="header-badges">
     <button id="btnLangue" class="theme-btn" style="font-size:11px;font-weight:bold;letter-spacing:.3px" onclick="cycleLangueClient()" title="Language / Langue / Sprache / Idioma">FR</button>
     <button id="btnTheme" class="theme-btn" onclick="cycleTheme()" title="Affichage : automatique / clair / sombre">🌓</button>
@@ -564,6 +566,7 @@ body{background:var(--bg);color:var(--text)}
     <div class="big-emoji">✅</div>
     <h2 style="color:var(--gold);font-size:22px;margin-bottom:8px">Commande envoyée !</h2>
     <p style="color:var(--text-2);font-size:13px;margin-bottom:16px">Table <strong id="confirmTable" style="color:var(--gold)"></strong></p>
+    <div class="confirm-attente" style="display:none;color:var(--text-2);font-size:14px;line-height:1.6;margin-bottom:16px">🍺 Vos boissons sont servies dans la file.<br>Un serveur vous installera dès qu'une table est prête.<br>Gardez votre QR code, votre numéro est <strong style="color:var(--gold)" id="confirmNumeroFile"></strong>.</div>
     <div class="steps-list">
       <div class="step-item"><div class="step-num">1</div><div class="step-text">Un serveur prend en charge votre commande</div></div>
       <div class="step-item"><div class="step-num">2</div><div class="step-text">Pour les moules → passage self-service : Moules → Sauce → Frites</div></div>
@@ -701,7 +704,7 @@ body{background:var(--bg);color:var(--text)}
   </div>
 </div>
 
-<div class="version">v.29/12/2026 21:05 — Moule & Smile</div>
+<div class="version">v.29/12/2026 21:30 — Moule & Smile</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -1152,7 +1155,12 @@ function afficherNotification(msg){
 function showScreen(id){
   if(id==='screenTable' && jetonEnCours) return; // table imposée par le jeton : écran de saisie interdit
   if(id==='screenPanier') renderPanierItems();
-  if(id==='screenConfirm') renderRecapCommandesEnvoyees();
+  if(id==='screenConfirm'){
+    renderRecapCommandesEnvoyees();
+    document.getElementById('screenConfirm').classList.toggle('mode-attente',modeAttente);
+    document.getElementById('confirmNumeroFile').textContent=modeAttente?numeroAttente:'';
+    document.getElementById('confirmTable').parentElement.style.display=modeAttente?'none':'';
+  }
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById('loader').style.display='none';
   document.getElementById(id).classList.add('active');
@@ -1815,6 +1823,8 @@ function retirerUnite(id){
 // ============================================================
 function intercepterCommande(){
   if(!panier.length){showToast('⚠️ Panier vide');return;}
+  // File d'attente (QR sans table) : envoi direct, sans suggestion de formules ni de dessert
+  if(modeAttente){ validerCommande(); return; }
 
   // Suggestion formule (non-bloquant) : uniquement si le client n'a JAMAIS commandé de formule
   // pour cette table, et n'a pas déjà refusé la suggestion pour cette session
