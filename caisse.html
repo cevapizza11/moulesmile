@@ -512,7 +512,7 @@ input,select,button,textarea{font-family:inherit}
 
 <!-- HEADER -->
 <div class="header">
-  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.29/12/2026 19:50</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
+  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.29/12/2026 21:20</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
   <div class="stats-row">
     <div class="stat"><div class="num" id="statNouv">0</div><div class="lbl">Nouvelles</div></div>
     <div class="stat"><div class="num" id="statAdd">0</div><div class="lbl">Additions</div></div>
@@ -820,7 +820,7 @@ input,select,button,textarea{font-family:inherit}
   </div>
 </div>
 
-<div class="version">v.29/12/2026 19:50 — Moule & Smile · Caisse</div>
+<div class="version">v.29/12/2026 21:20 — Moule & Smile · Caisse</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -1133,6 +1133,18 @@ let jetonEnCoursActivation=null;
 
 // Retrouve le libellé à afficher pour un numéro de "table" — "🍽️ Prénom" pour un repas employé
 // (bande 500+), "Table N" sinon. Utilisé partout où l'app affiche normalement "Table X".
+// Numéro de file : lettre A + 2 chiffres (A01, A02…), sur les QR « en attente » uniquement
+function libelleFile(n){ return 'A'+String(n).padStart(2,'0'); }
+function libelleCmd(cmd){
+  if(cmd.table!=null) return libelleCmd(cmd);
+  const j=allJetons[cmd.jeton];
+  return '⏳ File '+(j&&j.numero!=null?libelleFile(j.numero):(cmd.numeroAttente||'?'));
+}
+// Prochain numéro de file : compteur propre aux QR « en attente », repart de A01 sans QR en attente
+function prochainNumeroFile(){
+  const nums=Object.values(allJetons).filter(j=>j.statut==='en_attente').map(j=>Number(j.numero)||0);
+  return (nums.length?Math.max(...nums):0)+1;
+}
 function libelleTable(t){
   const je=Object.values(allJetons).find(j=>j.type==='employe' && j.table===t && j.statut==='actif');
   if(je) return `🍽️ ${je.employeNom||'Employé'}`;
@@ -1191,7 +1203,7 @@ function renderJetons(){
     const sousLibelle=estEmploye?`🍽️ ${j.employeNom||'Employé'}`:(actif?'Table '+j.table+(j.couverts?' ('+j.couverts+'p)':''):(enAttente?libelleAttente(j.token):'Libre'));
     return `<div class="jeton-pastille ${classe}" style="position:relative">
       <div onclick="ouvrirModalJeton('${j.id}',${j.numero})">
-        <div class="jp-num">${estEmploye?'🍽️':'🎫'} ${j.numero}</div>
+        <div class="jp-num">${estEmploye?'🍽️':'🎫'} ${enAttente?libelleFile(j.numero):j.numero}</div>
         <div class="jp-sub">${sousLibelle}</div>
       </div>
       ${actif?`<button class="jp-print" onclick="event.stopPropagation();imprimerTicketJeton(${j.numero},'${j.token}',${j.table},null,${estEmploye?`'${(j.employeNom||'').replace(/'/g,"\\'")}'`:'null'});showToast('🖨️ Réimpression jeton n°${j.numero}')" title="Réimprimer">🖨️</button>`:''}
@@ -1901,7 +1913,7 @@ async function imprimerJetonAvance(){
   if(!printWin){showToast('⚠️ Fenêtre d\'impression bloquée par le navigateur — autorisez les popups pour ce site');return;}
 
   try{
-    const numeroDepart=await prochainNumeroJeton();
+    const numeroDepart=prochainNumeroFile();
     const jetons=[];
     for(let i=0;i<nb;i++){
       jetons.push({numero:numeroDepart+i, token:genererTokenJeton()});
@@ -1933,7 +1945,7 @@ function imprimerTicketsJetonAvance(jetons,printWin){
       <div class="title">🐚 MOULE & SMILE</div>
       <div class="sub">Bienvenue ! Votre table va vous être attribuée</div>
       <div class="qr" id="qr_${j.numero}"></div>
-      <div class="footer">Jeton n°${j.numero}<br>À usage unique — ne pas transférer</div>
+      <div class="footer">File ${libelleFile(j.numero)}<br>À usage unique — ne pas transférer</div>
     </div>`).join('');
 
   const scriptsQr=jetons.map(j=>`
@@ -2180,7 +2192,7 @@ function renderAlertes(){
   container.innerHTML=bilan+alertes.map(a=>{
     const estServeur=a.type==='serveur';
     const estAttente=a.type==='attente_non_attribuee';
-    const titre=estAttente?`⏳ File ${a.numero} : servie mais pas installée`:(estServeur?`🙋 Table ${a.table} appelle un serveur`:`🔔 Table ${a.table} demande l'addition`);
+    const titre=estAttente?`⏳ File ${libelleFile(a.numero)} : servie mais pas installée`:(estServeur?`🙋 Table ${a.table} appelle un serveur`:`🔔 Table ${a.table} demande l'addition`);
     const sub=estServeur
       ?`🕐 ${a.heure||'--:--'}`
       :`🕐 ${a.heure||'--:--'} — Total estimé : <strong style="color:var(--gold)">${(a.total||0).toFixed(2).replace('.',',')} €</strong>`;
@@ -2247,7 +2259,7 @@ function renderCommandes(){
     const estDeux=cmd.couverts===2;
     return `<div class="cmd-card ${cmd.statut||'nouvelle'}">
       <div class="cmd-header">
-        <div class="cmd-table">${libelleTable(cmd.table)} ${estDeux?'<span class="badge-prio">👥 2 pers.</span>':''}</div>
+        <div class="cmd-table">${libelleCmd(cmd)} ${estDeux?'<span class="badge-prio">👥 2 pers.</span>':''}</div>
         <div class="cmd-meta">
           <div class="cmd-heure">🕐 ${cmd.heure||'--:--'}</div>${chronoCommande(cmd)}
           <div class="cmd-statut" style="color:${statutColors[cmd.statut]||'var(--muted)'}">${statutLabels[cmd.statut]||''}</div>
@@ -2296,7 +2308,7 @@ function renderCommandesDeux(){
       const items=cmd.items||[];
       return `<div class="cmd-card ${cmd.statut||'nouvelle'}">
         <div class="cmd-header">
-          <div class="cmd-table">${cmd.table!=null?'Table '+cmd.table:'File '+((allJetons[cmd.jeton]||{}).numero||'?')} <span class="badge-prio">👥 2 pers.</span></div>
+          <div class="cmd-table">${libelleCmd(cmd)} <span class="badge-prio">👥 2 pers.</span></div>
           <div class="cmd-meta">
             <div class="cmd-heure">🕐 ${cmd.heure||'--:--'}</div>${chronoCommande(cmd)}
             <div class="cmd-statut" style="color:${statutColors[cmd.statut]||'var(--muted)'}">${statutLabels[cmd.statut]||''}</div>
@@ -2407,7 +2419,7 @@ function renderCuisine(){
       const par={}; lignes.forEach(l=>{const t=texteLigneCuisine(l); par[t]=(par[t]||0)+1;});
       const plats=Object.entries(par).map(([n,q])=>`<div class="kt-ligne"><span class="q">${q} ×</span><span>${n}</span></div>`).join('');
       return `<div class="kiosk-ticket ${cmd.statut==='nouvelle'?'nouvelle':''}">
-        <div class="kt-tete"><b>${libelleTable(cmd.table)}</b><span>🕐 ${cmd.heure||'--:--'}</span></div>
+        <div class="kt-tete"><b>${libelleCmd(cmd)}</b><span>🕐 ${cmd.heure||'--:--'}</span></div>
         ${plats}
         <button onclick="marquerCuisinePret('${cmd.id}')">✓ Prêt</button>
       </div>`;
@@ -2429,7 +2441,7 @@ function renderCuisine(){
     elHisto.innerHTML=dejaPrets.length?dejaPrets.map(({cmd,lignes})=>`
       <div class="cmd-card en_addition histo-carte">
         <div class="cmd-header">
-          <div class="cmd-table">${libelleTable(cmd.table)}</div>
+          <div class="cmd-table">${libelleCmd(cmd)}</div>
           <div class="cmd-meta">
             <div class="cmd-heure">🕐 ${cmd.heure||'--:--'}</div>
             <div class="cmd-statut" style="color:var(--green)">✅ Prêt${heurePret(cmd)?' à '+heurePret(cmd):''}</div>
@@ -2498,7 +2510,7 @@ function renderCuisine(){
   elTickets.innerHTML=aPreparer.map(({cmd,lignes})=>`
     <div class="cmd-card ${cmd.statut==='nouvelle'?'nouvelle':'en_addition'}">
       <div class="cmd-header">
-        <div class="cmd-table">${libelleTable(cmd.table)}</div>
+        <div class="cmd-table">${libelleCmd(cmd)}</div>
         <div class="cmd-meta">
           <div class="cmd-heure">🕐 ${cmd.heure||'--:--'}</div>
           <div class="cmd-statut" style="color:var(--muted)">${statutLabels[cmd.statut]||''}</div>
@@ -2666,7 +2678,7 @@ function imprimerTicketCuisine(cmd,printWin){
   const win=printWin||window.open('','_blank','width=420,height=600');
   if(!win){showToast('⚠️ Fenêtre d\'impression bloquée par le navigateur');return;}
   win.document.write(`<!DOCTYPE html>
-<html><head><meta charset="UTF-8"><title>Cuisine ${libelleTable(cmd.table)}</title>
+<html><head><meta charset="UTF-8"><title>Cuisine ${libelleCmd(cmd)}</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Arial,Helvetica,sans-serif;font-size:11px;font-weight:900;color:#000;background:white;width:80mm;margin:0 auto;padding:8mm;-webkit-print-color-adjust:exact}
@@ -2676,7 +2688,7 @@ table{width:100%;border-collapse:collapse}
 @media print{body{width:80mm;margin:0;padding:6mm}@page{margin:0;size:80mm auto}}
 </style></head><body>
 <div class="title">🍳 CUISINE</div>
-<div class="sub">${libelleTable(cmd.table)} — ${cmd.heure||new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</div>
+<div class="sub">${libelleCmd(cmd)} — ${cmd.heure||new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</div>
 <table>${lignes}</table>
 <script>window.onload=function(){window.print();setTimeout(()=>window.close(),1500);}<\/script>
 </body></html>`);
