@@ -406,7 +406,7 @@ body{background:var(--bg);color:var(--text)}
 
 <div class="header">
   <h1><span class="brand-mark">M</span>Moule <em>&amp;</em> Smile</h1>
-  <div class="build-mini">v.29/12/2026 21:30</div>
+  <div class="build-mini">v.29/12/2026 21:25</div>
   <div class="header-badges">
     <button id="btnLangue" class="theme-btn" style="font-size:11px;font-weight:bold;letter-spacing:.3px" onclick="cycleLangueClient()" title="Language / Langue / Sprache / Idioma">FR</button>
     <button id="btnTheme" class="theme-btn" onclick="cycleTheme()" title="Affichage : automatique / clair / sombre">🌓</button>
@@ -704,7 +704,7 @@ body{background:var(--bg);color:var(--text)}
   </div>
 </div>
 
-<div class="version">v.29/12/2026 21:30 — Moule & Smile</div>
+<div class="version">v.29/12/2026 21:25 — Moule & Smile</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -825,13 +825,28 @@ function masquerBlocageJeton(){
 }
 
 // ===== File d'attente : QR « en attente » =====
+// Notifications d'une commande de file : un serveur s'en occupe (doc notifications/jeton_<token>)
+let ecouteNotifFile=null;
+function ecouterNotificationFile(){
+  if(!jetonToken||ecouteNotifFile) return;
+  ecouteNotifFile=db.collection('notifications').doc(`jeton_${jetonToken}`).onSnapshot(doc=>{
+    if(!doc.exists) return;
+    const data=doc.data();
+    if(data&&data.message&&data.ts){
+      afficherNotification(data.message);
+      db.collection('notifications').doc(`jeton_${jetonToken}`).delete();
+    }
+  });
+}
 function entrerModeAttente(d){
   const etaitAttente=modeAttente;
   masquerBlocageJeton();
-  modeAttente=true; numeroAttente=d.numero; tableNum=null; jetonEnCours=true;
+  const libelle=d.fileNum!=null?'A'+String(d.fileNum).padStart(2,'0'):String(d.numero);
+  modeAttente=true; numeroAttente=libelle; tableNum=null; jetonEnCours=true;
   document.getElementById('tableBadge').style.display='inline-block';
-  document.getElementById('tableNumHeader').textContent='File '+d.numero;
+  document.getElementById('tableNumHeader').textContent='File '+libelle;
   renderTuilesAccueil(); renderTabs();
+  ecouterNotificationFile();
   if(!etaitAttente) showScreen('screenAccueil');
 }
 function sortirModeAttente(d){
