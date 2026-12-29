@@ -513,7 +513,7 @@ input,select,button,textarea{font-family:inherit}
 
 <!-- HEADER -->
 <div class="header">
-  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.29/12/2026 21:55</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
+  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.29/12/2026 22:05</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
   <div class="stats-row">
     <div class="stat"><div class="num" id="statNouv">0</div><div class="lbl">Nouvelles</div></div>
     <div class="stat"><div class="num" id="statAdd">0</div><div class="lbl">Additions</div></div>
@@ -821,7 +821,7 @@ input,select,button,textarea{font-family:inherit}
   </div>
 </div>
 
-<div class="version">v.29/12/2026 21:55 — Moule & Smile · Caisse</div>
+<div class="version">v.29/12/2026 22:05 — Moule & Smile · Caisse</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -2167,8 +2167,23 @@ async function migrerCommandesAttente(token,table){
   const snap=await db.collection('commandes').where('jeton','==',token).where('table','==',null).get();
   if(snap.empty) return;
   const b=db.batch();
-  snap.docs.forEach(d=>b.update(d.ref,{table:table,attente:false}));
+  let dejaPrises=false;
+  snap.docs.forEach(d=>{
+    const st=d.data().statut;
+    if(st==='en_addition'||st==='vue'||st==='regle') dejaPrises=true;
+    b.update(d.ref,{table:table,attente:false});
+  });
   await b.commit();
+  // Les commandes ne doivent plus apparaître à la fois dans « Table null » et dans la table
+  await recalcAddition(null);
+  await recalcAddition(table);
+  // Commande déjà prise en charge par un serveur avant l'attribution : on le dit au client maintenant
+  if(dejaPrises){
+    await db.collection('notifications').doc(`jeton_${token}`).set({
+      message:"✅ Votre commande est prise en charge — un serveur arrive !",
+      ts:firebase.firestore.FieldValue.serverTimestamp()
+    });
+  }
 }
 function verifierAttentesNonAttribuees(){
   const maintenant=Date.now();
@@ -2726,7 +2741,11 @@ async function recalcAddition(tableNum){
     commandes.push({id:doc.id,heure:d.heure||'--:--',items:d.items||[],total:d.total||0});
   });
   commandes.sort((a,b)=>a.heure.localeCompare(b.heure));
-  if(!commandes.length) return;
+  if(!commandes.length){
+    // Plus aucune commande de file sans table : on retire l'addition « Table null » devenue vide
+    if(tableNum==null) await db.collection('additions').doc('table_null').delete().catch(()=>{});
+    return;
+  }
   // Si le client avait déjà demandé l'addition, on garde cette demande (et son heure) pour ne pas perdre/relancer le chrono
   let demande=null;
   try{
