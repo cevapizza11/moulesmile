@@ -513,7 +513,7 @@ input,select,button,textarea{font-family:inherit}
 
 <!-- HEADER -->
 <div class="header">
-  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.30/12/2026 12:00</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
+  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.30/12/2026 12:45</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
   <div class="stats-row">
     <div class="stat"><div class="num" id="statNouv">0</div><div class="lbl">Nouvelles</div></div>
     <div class="stat"><div class="num" id="statAdd">0</div><div class="lbl">Additions</div></div>
@@ -821,7 +821,7 @@ input,select,button,textarea{font-family:inherit}
   </div>
 </div>
 
-<div class="version">v.30/12/2026 12:00 — Moule & Smile · Caisse</div>
+<div class="version">v.30/12/2026 12:45 — Moule & Smile · Caisse</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -3575,7 +3575,10 @@ table{width:100%;border-collapse:collapse}
 .sep td{border-top:2px dashed black;padding:4px 0}
 .total-row td{font-weight:900;font-size:14px;padding-top:6px;border-top:3px solid black}
 .footer{text-align:center;font-size:10px;font-weight:900;margin-top:8px;border-top:2px dashed black;padding-top:6px}
-@media print{body{width:80mm;margin:0;padding:6mm}@page{margin:0;size:80mm auto}}
+@media print{body{width:72mm;margin:0 auto;padding:3mm 0}@page{margin:0;size:80mm auto}}
+html,body{width:80mm;overflow:hidden}
+table{table-layout:fixed}
+body *{float:none!important;position:static!important;max-width:100%}
 </style></head><body>
 <div class="title">MOULE & SMILE</div>
 <div class="sub">1 Bd de la Douane — Saint-Pierre-la-Mer<br>Table ${data.table} — ${now}</div>
