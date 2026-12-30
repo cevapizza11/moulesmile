@@ -365,7 +365,7 @@ input[type=file]::file-selector-button{background:var(--surface-3);color:var(--t
   </div>
   <h1>Admin — Moule & Smile</h1>
   <div class="header-right">
-    <span class="build" title="Version déployée">v.29/12/2026 19:50</span>
+    <span class="build" title="Version déployée">v.30/12/2026 14:20</span>
     <button class="save-btn" onclick="sauvegarder()">Publier</button>
   </div>
 </div>
@@ -409,6 +409,15 @@ input[type=file]::file-selector-button{background:var(--surface-3);color:var(--t
         👧 Menu enfant gratuit : 1 par menu adulte commandé
       </label>
       <div style="font-size:11px;color:var(--muted);line-height:1.5">Le détail de la règle est dans Réglages → Règle « enfant gratuit ».</div>
+    </div>
+    <div class="form-row" id="editTvaRow">
+      <div class="form-group" style="flex:1">
+        <label>Taux de TVA (consommation sur place)</label>
+        <select id="editTva">
+          <option value="10">10 % — nourriture et boissons sans alcool</option>
+          <option value="20">20 % — boissons alcoolisées</option>
+        </select>
+      </div>
     </div>
     <div class="form-row" id="editCuisineRow" style="flex-direction:column;align-items:stretch;gap:6px">
       <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text);cursor:pointer">
@@ -845,7 +854,7 @@ input[type=file]::file-selector-button{background:var(--surface-3);color:var(--t
   </div>
 </div>
 
-<div class="version">v.29/12/2026 19:50 — Moule & Smile · Console carte</div>
+<div class="version">v.30/12/2026 14:20 — Moule & Smile · Console carte</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -1065,6 +1074,9 @@ function ouvrirModalEdition(catId,idx,source='carte'){
   document.getElementById('editCuisine').checked=!!p.cuisine;
   document.getElementById('editCuisineLabel').value=p.cuisineLabel||'';
   document.getElementById('editCuisineLabelGroup').style.display=p.cuisine?'flex':'none';
+  // Taux de TVA : produits de la carte et menu enfant (défaut 10 %)
+  document.getElementById('editTvaRow').style.display=(source==='carte'||source==='enfantMenu')?'flex':'none';
+  document.getElementById('editTva').value=String(p.tva||10);
   afficherApercuPhoto(p.photo||null);
   document.getElementById('editPhotoInput').value='';
   document.getElementById('editPhotoStatut').textContent='';
@@ -1203,6 +1215,9 @@ function validerEdition(){
       delete p.cuisine; delete p.cuisineLabel;
     }
   }
+  if(editionSource==='carte'||editionSource==='enfantMenu'){
+    p.tva=parseInt(document.getElementById('editTva').value)||10;
+  }
   sauvegarder();
   if(editionSource==='enfantMenu') renderEnfantMenu();
   else if(editionSource==='optionFamille') renderFamillesOptions();
@@ -1232,7 +1247,7 @@ function ajouterProduit(){
   const cat=carte.categories.find(c=>c.id===catId);
   if(!cat){showToast('⚠️ Catégorie introuvable');return;}
   cat.produits=cat.produits||[];
-  cat.produits.push({id:catId+'_'+Date.now(),nom,desc,emoji,prix,actif:true});
+  cat.produits.push({id:catId+'_'+Date.now(),nom,desc,emoji,prix,actif:true,tva:10});
   document.getElementById('newNom').value='';document.getElementById('newPrix').value='';
   document.getElementById('newDesc').value='';document.getElementById('newEmoji').value='';
   sauvegarder();catActive=catId;render();
@@ -1494,7 +1509,7 @@ function confirmerImport(){
   // Conserver les réglages faits dans l'admin : l'Excel ne contient NI la photo, NI les points repas
   // employé, NI le réglage "Afficher en cuisine" — sans ça, un réimport (même pour juste changer un
   // prix) les effacerait tous. On les retrouve via l'ID produit, qui ne change pas d'un import à l'autre.
-  const CHAMPS_ADMIN=['photo','points','cuisine','cuisineLabel','regleEnfant','trad'];
+  const CHAMPS_ADMIN=['photo','points','cuisine','cuisineLabel','regleEnfant','trad','tva'];
   const reglagesExistants={};
   if(carte&&carte.categories){
     carte.categories.forEach(c=>(c.produits||[]).forEach(p=>{

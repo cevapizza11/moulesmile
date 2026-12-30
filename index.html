@@ -406,7 +406,7 @@ body{background:var(--bg);color:var(--text)}
 
 <div class="header">
   <h1><span class="brand-mark">M</span>Moule <em>&amp;</em> Smile</h1>
-  <div class="build-mini">v.29/12/2026 21:25</div>
+  <div class="build-mini">v.30/12/2026 14:20</div>
   <div class="header-badges">
     <button id="btnLangue" class="theme-btn" style="font-size:11px;font-weight:bold;letter-spacing:.3px" onclick="cycleLangueClient()" title="Language / Langue / Sprache / Idioma">FR</button>
     <button id="btnTheme" class="theme-btn" onclick="cycleTheme()" title="Affichage : automatique / clair / sombre">🌓</button>
@@ -704,7 +704,7 @@ body{background:var(--bg);color:var(--text)}
   </div>
 </div>
 
-<div class="version">v.29/12/2026 21:25 — Moule & Smile</div>
+<div class="version">v.30/12/2026 14:20 — Moule & Smile</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -2110,7 +2110,7 @@ async function validerCommande(){
       couverts:nbCouverts||null,
       nbAdultes:nbAdultes!=null?nbAdultes:null,
       nbEnfants:nbEnfants!=null?nbEnfants:0,
-      items:panier.map(p=>({id:p.id,nom:p.nom,desc:p.desc||'',choix:p.choix||'',prix:p.prix,points:p.points||0})),
+      items:panier.map(p=>({id:p.id,nom:p.nom,desc:p.desc||'',choix:p.choix||'',prix:p.prix,points:p.points||0,tva:(trouverProduit(p.id)||{}).tva||10})),
       total,
       totalPoints,
       timestamp:firebase.firestore.FieldValue.serverTimestamp(),
