@@ -513,7 +513,7 @@ input,select,button,textarea{font-family:inherit}
 
 <!-- HEADER -->
 <div class="header">
-  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.29/12/2026 22:05</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
+  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.30/12/2026 11:55</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
   <div class="stats-row">
     <div class="stat"><div class="num" id="statNouv">0</div><div class="lbl">Nouvelles</div></div>
     <div class="stat"><div class="num" id="statAdd">0</div><div class="lbl">Additions</div></div>
@@ -821,7 +821,7 @@ input,select,button,textarea{font-family:inherit}
   </div>
 </div>
 
-<div class="version">v.29/12/2026 22:05 — Moule & Smile · Caisse</div>
+<div class="version">v.30/12/2026 11:55 — Moule & Smile · Caisse</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -1957,14 +1957,15 @@ function imprimerTicketsJetonAvance(jetons,printWin){
     <div class="etiquette" id="t_${i}">
       <div class="title">🐚 MOULE & SMILE</div>
       <div class="sub">Bienvenue ! Votre table va vous être attribuée</div>
+      <div class="big">File ${libelleFile(numFileJeton(j))}</div>
       <div class="qr" id="qr_${j.numero}"></div>
-      <div class="footer">File ${libelleFile(numFileJeton(j))}<br>À usage unique — ne pas transférer</div>
+      <div class="footer">À usage unique — ne pas transférer</div>
     </div>`).join('');
 
   const scriptsQr=jetons.map(j=>`
     new QRCode(document.getElementById('qr_${j.numero}'), {
       text: "${baseUrl}?j=${j.token}",
-      width: 160, height: 160,
+      width: 130, height: 130,
       colorDark: "#000000", colorLight: "#ffffff",
       correctLevel: QRCode.CorrectLevel.H
     });`).join('');
@@ -1978,8 +1979,9 @@ body{font-family:Arial,Helvetica,sans-serif;color:#000;background:white;-webkit-
 .etiquette.on{display:block}
 .title{font-size:15px;font-weight:900;margin-bottom:4px}
 .sub{font-size:10px;font-weight:900;margin-bottom:10px;border-bottom:2px dashed black;padding-bottom:6px}
-.qr{display:flex;justify-content:center;margin:10px 0}
-.footer{font-size:10px;font-weight:900;margin-top:10px;border-top:2px dashed black;padding-top:6px}
+.qr{display:flex;justify-content:center;margin:6px 0}
+.big{font-size:30px;font-weight:900;margin:6px 0}
+.footer{font-size:10px;font-weight:900;margin-top:8px;border-top:2px dashed black;padding-top:6px}
 .ctrl{font-family:Arial,sans-serif;text-align:center;padding:12px;background:#111;color:#fff}
 .ctrl b{display:block;font-size:16px;margin-bottom:8px}
 .ctrl button{font-size:17px;font-weight:700;border:0;border-radius:10px;padding:14px 18px;margin:4px;background:#D4A017;color:#111;cursor:pointer}
