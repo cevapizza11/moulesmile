@@ -513,7 +513,7 @@ input,select,button,textarea{font-family:inherit}
 
 <!-- HEADER -->
 <div class="header">
-  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.30/12/2026 14:10</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
+  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.30/12/2026 14:30</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
   <div class="stats-row">
     <div class="stat"><div class="num" id="statNouv">0</div><div class="lbl">Nouvelles</div></div>
     <div class="stat"><div class="num" id="statAdd">0</div><div class="lbl">Additions</div></div>
@@ -821,7 +821,7 @@ input,select,button,textarea{font-family:inherit}
   </div>
 </div>
 
-<div class="version">v.30/12/2026 14:10 — Moule & Smile · Caisse</div>
+<div class="version">v.30/12/2026 14:30 — Moule & Smile · Caisse</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -3564,6 +3564,22 @@ function imprimerTicket(key){
   });
 
   const win=window.open('','_blank','width=420,height=650');
+  // Ventilation TVA : TTC par taux (le taux est enregistré sur chaque ligne ; 10 % par défaut)
+  const ttcParTaux={};
+  (data.commandes||[]).forEach(cmd=>(cmd.items||[]).forEach(it=>{
+    const taux=Number(it.tva)||10;
+    ttcParTaux[taux]=(ttcParTaux[taux]||0)+(Number(it.prix)||0);
+  }));
+  let ventilTva='';
+  let totalHT=0;
+  Object.keys(ttcParTaux).sort((a,b)=>a-b).forEach(taux=>{
+    const ttc=Math.round(ttcParTaux[taux]*100)/100;
+    const tva=Math.round((ttc-ttc/(1+taux/100))*100)/100;
+    const ht=Math.round((ttc-tva)*100)/100;
+    totalHT+=ht;
+    ventilTva+=`<tr><td style="font-size:9px;font-weight:900;padding-top:2px">Dont TVA ${taux} % (base ${ht.toFixed(2).replace('.',',')} €)</td><td style="font-size:9px;font-weight:900;text-align:right;padding-top:2px">${tva.toFixed(2).replace('.',',')} €</td></tr>`;
+  });
+  if(ventilTva) ventilTva+=`<tr><td style="font-size:9px;font-weight:900;padding-top:2px">Total HT</td><td style="font-size:9px;font-weight:900;text-align:right;padding-top:2px">${totalHT.toFixed(2).replace('.',',')} €</td></tr>`;
   // Hauteur explicite du ticket (en mm) : sans elle, le pilote imprime en paysage, le ticket est couché
   const nbLignesTicket=(lignes.match(/<tr/g)||[]).length;
   const hauteurTicket=Math.min(400,Math.max(120,70+7*nbLignesTicket));
@@ -3591,6 +3607,7 @@ body *{float:none!important;position:static!important;max-width:100%}
   <td>TOTAL</td>
   <td style="text-align:right">${(data.total||0).toFixed(2).replace('.',',')} €</td>
 </tr>
+${ventilTva}
 ${(data.paiements||[]).map(p=>{const m=modePaiementInfo(p.mode);return `<tr><td style="font-size:10px;padding-top:3px">Réglé ${m.label}</td><td style="font-size:10px;text-align:right;padding-top:3px">${euros(p.montant)}</td></tr>`;}).join('')}
 </table>
 <div class="footer">Merci de votre visite !<br>À bientôt chez Moule & Smile 🐚<br><span style="font-size:8px;font-weight:700">SAS au capital de 1 000 € — RCS Narbonne 132 411 497<br>Siège : 83 avenue Jean Camp 11100 Narbonne — TVA FR06132411497</span></div>
