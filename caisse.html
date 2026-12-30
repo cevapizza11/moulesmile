@@ -513,7 +513,7 @@ input,select,button,textarea{font-family:inherit}
 
 <!-- HEADER -->
 <div class="header">
-  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.30/12/2026 11:55</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
+  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.30/12/2026 12:00</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
   <div class="stats-row">
     <div class="stat"><div class="num" id="statNouv">0</div><div class="lbl">Nouvelles</div></div>
     <div class="stat"><div class="num" id="statAdd">0</div><div class="lbl">Additions</div></div>
@@ -821,7 +821,7 @@ input,select,button,textarea{font-family:inherit}
   </div>
 </div>
 
-<div class="version">v.30/12/2026 11:55 — Moule & Smile · Caisse</div>
+<div class="version">v.30/12/2026 12:00 — Moule & Smile · Caisse</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -1965,7 +1965,7 @@ function imprimerTicketsJetonAvance(jetons,printWin){
   const scriptsQr=jetons.map(j=>`
     new QRCode(document.getElementById('qr_${j.numero}'), {
       text: "${baseUrl}?j=${j.token}",
-      width: 130, height: 130,
+      width: 120, height: 120,
       colorDark: "#000000", colorLight: "#ffffff",
       correctLevel: QRCode.CorrectLevel.H
     });`).join('');
@@ -1986,7 +1986,11 @@ body{font-family:Arial,Helvetica,sans-serif;color:#000;background:white;-webkit-
 .ctrl b{display:block;font-size:16px;margin-bottom:8px}
 .ctrl button{font-size:17px;font-weight:700;border:0;border-radius:10px;padding:14px 18px;margin:4px;background:#D4A017;color:#111;cursor:pointer}
 .ctrl button.sec{background:#444;color:#fff;font-size:14px;padding:10px 14px}
-@media print{.ctrl{display:none!important}.etiquette{width:80mm;margin:0;padding:6mm}@page{margin:0;size:80mm auto}}
+@media print{.ctrl{display:none!important}.etiquette{width:72mm;margin:0 auto;padding:3mm 0}@page{margin:0;size:80mm auto}}
+html,body{width:80mm;overflow:hidden}
+.etiquette *{float:none!important;position:static!important;max-width:100%}
+.etiquette.on{display:block!important}
+.etiquette .qr img,.etiquette .qr canvas,.etiquette .qr table{margin:0 auto;display:block}
 </style></head><body>
 <div class="ctrl" id="ctrl"><b id="etat">Préparation…</b>
   <button id="bSuiv" onclick="imprimerSuivant()">🖨️ Imprimer le ticket suivant</button><br>
