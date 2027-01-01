@@ -520,7 +520,7 @@ input,select,button,textarea{font-family:inherit}
 
 <!-- HEADER -->
 <div class="header">
-  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.01/01/2027 22:30</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
+  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.01/01/2027 22:40</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
   <div class="stats-row">
     <div class="stat"><div class="num" id="statNouv">0</div><div class="lbl">Nouvelles</div></div>
     <div class="stat"><div class="num" id="statAdd">0</div><div class="lbl">Additions</div></div>
@@ -829,7 +829,7 @@ input,select,button,textarea{font-family:inherit}
   </div>
 </div>
 
-<div class="version">v.01/01/2027 22:30 — Moule & Smile · Caisse</div>
+<div class="version">v.01/01/2027 22:40 — Moule & Smile · Caisse</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -3234,7 +3234,10 @@ function choisirPaiementSimple(cle){
     return;
   }
   // Montant inférieur au reste : paiement partiel, la table reste ouverte
-  if(montant < p.total-0.004){
+  const rf=resteFrais(p.table);
+  if(rf.reste<=0.004){showToast('✅ Table déjà soldée — clique « Clôturer la table »');return;}
+  if(montant > rf.reste+0.004){showToast(`⚠️ Le reste à payer est ${euros(rf.reste)} — corrige le montant`);return;}
+  if(montant < rf.reste-0.004){
     // Articles cochés dont le total correspond au montant : on les marque comme payés
     const coches=[...document.querySelectorAll('.part-art-cb:checked')];
     const somme=Math.round(coches.reduce((a,c)=>a+parseFloat(c.dataset.prix||0),0)*100)/100;
@@ -3258,6 +3261,12 @@ function renderPartage(){
   const box=document.getElementById('paiementPartage'); if(!box) return;
   const p=paiementEnCours;
   if(!p||p.histId){box.innerHTML='';return;}
+  const rf=resteFrais(p.table);
+  if(rf.reste<=0.004 && rf.deja>0){
+    box.innerHTML=`<div class="part-box"><div class="part-info">Déjà encaissé : <b style="color:var(--gold)">${euros(rf.deja)}</b> sur ${euros(rf.tot)} — rien ne reste à payer.</div>
+      <button class="btn-valider-modal" style="width:100%" onclick="cloturerTable(${p.table})">✅ Clôturer la table</button></div>`;
+    return;
+  }
   const deja=p.dejaPaye||0;
   const detail=(p.partiels||[]).map(x=>`${modePaiementInfo(x.mode).icone} ${euros(x.montant)}`).join(' · ');
   box.innerHTML=`<div class="part-box">
@@ -3389,6 +3398,13 @@ html,body{width:80mm;overflow:hidden}
   win.document.close();
 }
 
+// Clôture la table sans nouveau paiement (le reste est déjà entièrement encaissé)
+function cloturerTable(tableNum){
+  if(!confirm(`Clôturer ${libelleTable(tableNum)} ? Tous les paiements sont déjà enregistrés.`)) return;
+  fermerModalPaiement();
+  finaliserEncaissement(tableNum,{cloture:true});
+}
+
 function rafraichirModalPaiement(){
   if(!paiementEnCours) return;
   document.getElementById('paiementTotal').textContent=euros(paiementEnCours.total);
@@ -3428,6 +3444,14 @@ async function enregistrerPaiementPartiel(tableNum,entrees,cles){
     showToast(`✅ ${euros(encaisse)} encaissés (${detail}) — reste à payer ${euros(paiementEnCours?paiementEnCours.total:0)}`);
   }catch(e){showToast('❌ Paiement partiel non enregistré');console.error(e);dernierPartiel={sig:'',ts:0};}
   finally{partielVerrou=false; majPaiementsMulti();}
+}
+
+// Reste à payer lu dans l'addition en direct (pas la copie figée à l'ouverture de la fenêtre)
+function resteFrais(tableNum){
+  const add=allAdditions[`table_${tableNum}`]||{};
+  const tot=Math.round((add.total||0)*100)/100;
+  const deja=Math.round((Array.isArray(add.partiels)?add.partiels:[]).reduce((s,x)=>s+x.montant,0)*100)/100;
+  return {tot,deja,reste:Math.round((tot-deja)*100)/100};
 }
 
 // Plusieurs modes pour un même client : la somme saisie doit être égale au montant à encaisser
@@ -3473,9 +3497,12 @@ function validerPaiementMulti(){
   const sommeArt=Math.round(coches.reduce((a,c)=>a+parseFloat(c.dataset.prix||0),0)*100)/100;
   const cles=(coches.length && Math.abs(sommeArt-montant)<=0.004) ? coches.map(c=>c.dataset.key) : [];
   const tableNum=p.table;
-  if(montant >= p.total-0.004){
+  const r=resteFrais(tableNum);
+  if(r.reste<=0.004){showToast('✅ Table déjà soldée — clique « Clôturer la table »');return;}
+  if(montant > r.reste+0.004){showToast(`⚠️ Le reste à payer est ${euros(r.reste)} — corrige le montant`);return;}
+  if(montant >= r.reste-0.004){
     fermerModalPaiement();
-    finaliserEncaissement(tableNum,{paiements:entrees,totalVu:p.total});
+    finaliserEncaissement(tableNum,{paiements:entrees,totalVu:r.reste});
     return;
   }
   enregistrerPaiementPartiel(tableNum,entrees,cles);
