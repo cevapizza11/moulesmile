@@ -365,7 +365,7 @@ input[type=file]::file-selector-button{background:var(--surface-3);color:var(--t
   </div>
   <h1>Admin — Moule & Smile</h1>
   <div class="header-right">
-    <span class="build" title="Version déployée">v.30/12/2026 14:20</span>
+    <span class="build" title="Version déployée">v.01/01/2027 21:15</span>
     <button class="save-btn" onclick="sauvegarder()">Publier</button>
   </div>
 </div>
@@ -418,6 +418,10 @@ input[type=file]::file-selector-button{background:var(--surface-3);color:var(--t
           <option value="20">20 % — boissons alcoolisées</option>
         </select>
       </div>
+    </div>
+    <div class="form-row" id="editOptionsRow" style="flex-direction:column;align-items:stretch;gap:4px">
+      <label style="font-size:12px;color:var(--gold)">Options du produit (cochées dans l'ordre affiché)</label>
+      <div id="editOptionsList"></div>
     </div>
     <div class="form-row" id="editCuisineRow" style="flex-direction:column;align-items:stretch;gap:6px">
       <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text);cursor:pointer">
@@ -854,7 +858,7 @@ input[type=file]::file-selector-button{background:var(--surface-3);color:var(--t
   </div>
 </div>
 
-<div class="version">v.30/12/2026 14:20 — Moule & Smile · Console carte</div>
+<div class="version">v.01/01/2027 21:15 — Moule & Smile · Console carte</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -1043,6 +1047,24 @@ function getListeEdition(source,catId){
   return cat?cat.produits:null;
 }
 
+// Options d'un produit : familles cochées dans la fiche produit → carte.optionsProduits[produit.id]
+function rendreOptionsProduit(p,source){
+  const row=document.getElementById('editOptionsRow');
+  if(source!=='carte'){ row.style.display='none'; return; }
+  row.style.display='flex';
+  const fams=Object.values((carte&&carte.famillesOptions)||{});
+  const ids=(((carte&&carte.optionsProduits)||{})[p.id]||[]).map(e=>e.idFamille);
+  document.getElementById('editOptionsList').innerHTML=fams.length
+    ? fams.map(f=>`<label style="display:flex;gap:8px;align-items:center;padding:4px 0"><input type="checkbox" class="opt-fam" value="${f.id}" ${ids.includes(f.id)?'checked':''}> ${f.nom||f.id}</label>`).join('')
+    : '<div style="color:var(--muted);font-size:12px">Aucune famille d\'options. Crée-la d\'abord dans l\'onglet Options.</div>';
+}
+function sauverOptionsProduit(p){
+  const cocs=[...document.querySelectorAll('#editOptionsList .opt-fam:checked')].map(c=>c.value);
+  carte.optionsProduits=carte.optionsProduits||{};
+  if(!cocs.length) delete carte.optionsProduits[p.id];
+  else carte.optionsProduits[p.id]=cocs.map((idFamille,i)=>({idFamille,etape:i+1}));
+}
+
 function ouvrirModalEdition(catId,idx,source='carte'){
   const liste=getListeEdition(source,catId);
   if(!liste)return;
@@ -1077,6 +1099,7 @@ function ouvrirModalEdition(catId,idx,source='carte'){
   // Taux de TVA : produits de la carte et menu enfant (défaut 10 %)
   document.getElementById('editTvaRow').style.display=(source==='carte'||source==='enfantMenu')?'flex':'none';
   document.getElementById('editTva').value=String(p.tva||10);
+  rendreOptionsProduit(p,source);
   afficherApercuPhoto(p.photo||null);
   document.getElementById('editPhotoInput').value='';
   document.getElementById('editPhotoStatut').textContent='';
@@ -1218,6 +1241,7 @@ function validerEdition(){
   if(editionSource==='carte'||editionSource==='enfantMenu'){
     p.tva=parseInt(document.getElementById('editTva').value)||10;
   }
+  if(editionSource==='carte') sauverOptionsProduit(p);
   sauvegarder();
   if(editionSource==='enfantMenu') renderEnfantMenu();
   else if(editionSource==='optionFamille') renderFamillesOptions();
