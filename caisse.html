@@ -520,7 +520,7 @@ input,select,button,textarea{font-family:inherit}
 
 <!-- HEADER -->
 <div class="header">
-  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.01/01/2027 21:55</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
+  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.01/01/2027 22:05</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
   <div class="stats-row">
     <div class="stat"><div class="num" id="statNouv">0</div><div class="lbl">Nouvelles</div></div>
     <div class="stat"><div class="num" id="statAdd">0</div><div class="lbl">Additions</div></div>
@@ -829,7 +829,7 @@ input,select,button,textarea{font-family:inherit}
   </div>
 </div>
 
-<div class="version">v.01/01/2027 21:55 — Moule & Smile · Caisse</div>
+<div class="version">v.01/01/2027 22:05 — Moule & Smile · Caisse</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -3239,7 +3239,7 @@ function choisirPaiementSimple(cle){
     const coches=[...document.querySelectorAll('.part-art-cb:checked')];
     const somme=Math.round(coches.reduce((a,c)=>a+parseFloat(c.dataset.prix||0),0)*100)/100;
     const cles=(coches.length && Math.abs(somme-montant)<=0.004) ? coches.map(c=>c.dataset.key) : [];
-    enregistrerPaiementPartiel(tableNum,cle,montant,cles); return;
+    enregistrerPaiementPartiel(tableNum,[{mode:cle,montant}],cles); return;
   }
   // Montant = reste : on solde l'addition (montant:null = « le reste à payer », relu dans Firestore)
   fermerModalPaiement();
@@ -3270,10 +3270,19 @@ function renderPartage(){
       <input type="number" inputmode="numeric" min="1" max="30" id="partNbPers" class="mixte-input" style="width:60px" value="${p.nbPers||2}" oninput="partDiviser()">
       <span style="font-size:12px">personnes</span>
       <button class="btn-reste" onclick="partToggleArticles()">🧾 Par articles</button>
+      <span style="font-size:12px">Repas</span>
+      <input type="number" inputmode="numeric" min="1" max="30" id="noteRepas" class="mixte-input" style="width:60px" value="${p.noteRepas||1}" oninput="paiementEnCours.noteRepas=Math.max(1,parseInt(this.value)||1)">
       <button class="btn-reste" onclick="imprimerNoteSansDetail()">🧾 Note sans détail</button>
     </div>
     <div id="partArticles" style="display:none"></div>
     <div class="part-reste" id="partReste"></div>
+    <details open class="part-multi" style="margin-top:8px"><summary style="cursor:pointer;font-size:12px;color:var(--gold)">💳 Plusieurs modes pour ce client</summary>
+      ${MODES_PAIEMENT.map(m=>`<div class="mixte-row"><span class="mixte-lbl">${m.icone} ${m.label}</span>
+        <input type="text" inputmode="decimal" class="mixte-input" id="pm_${m.cle}" placeholder="0,00" oninput="majPaiementsMulti()">
+        <button class="btn-reste" onclick="pmReste('${m.cle}')">= reste</button></div>`).join('')}
+      <div class="part-reste" id="pmTotal"></div>
+      <button class="btn-valider-modal" id="btnValiderMulti" style="width:100%;margin-top:6px" onclick="validerPaiementMulti()" disabled>✅ Valider ce paiement</button>
+    </details>
   </div>`;
   rendreArticles();
   majPartage();
@@ -3293,6 +3302,7 @@ function majPartage(){
       : `Reste à payer après ce paiement : <b style="color:var(--gold)">${euros(apres)}</b>`;
   }
   document.querySelectorAll('#paiementModesSimples .btn-mode-pay').forEach(b=>b.disabled=!valide);
+  majPaiementsMulti();
 }
 
 function partToutLeReste(){
@@ -3346,7 +3356,11 @@ function imprimerNoteSansDetail(){
   const m=lireMontant(document.getElementById('partMontant')?.value)||p.total;
   if(!(m>0.004)){showToast('⚠️ Montant à noter invalide');return;}
   const now=new Date().toLocaleString('fr-FR');
-  const win=window.open('','_blank','width=420,height=520');
+  const nbRepas=Math.max(1,parseInt(document.getElementById('noteRepas')?.value)||p.noteRepas||1);
+  // TVA 10 % (restauration sur place) : le montant est TTC, la TVA est extraite du TTC
+  const tva=Math.round((m-m/1.10)*100)/100;
+  const ht=Math.round((m-tva)*100)/100;
+  const win=window.open('','_blank','width=420,height=560');
   win.document.write(`<!DOCTYPE html>
 <html><head><meta charset="UTF-8"><title>Note Table ${p.table}</title>
 <style>
@@ -3356,6 +3370,7 @@ body{font-family:Arial,Helvetica,sans-serif;font-size:11px;font-weight:900;color
 .sub{text-align:center;font-size:10px;font-weight:900;margin-bottom:8px;border-bottom:2px dashed black;padding-bottom:6px}
 .montant{display:flex;justify-content:space-between;font-size:14px;font-weight:900;border-top:3px solid black;border-bottom:3px solid black;padding:8px 0;margin:10px 0}
 .note{text-align:center;font-size:10px;font-weight:900;margin-top:6px}
+.lig{display:flex;justify-content:space-between;font-size:11px;font-weight:900;padding:2px 0}
 .footer{text-align:center;font-size:8px;font-weight:700;margin-top:10px;border-top:2px dashed black;padding-top:6px}
 @media print{body{width:72mm;margin:0 auto;padding:3mm 0}@page{margin:0;size:80mm 95mm}}
 html,body{width:80mm;overflow:hidden}
@@ -3363,7 +3378,10 @@ html,body{width:80mm;overflow:hidden}
 <div class="title">MOULE & SMILE</div>
 <div class="sub">LA MARMITE BLEUE SAS<br>1 Bd de la Douane — Saint-Pierre-la-Mer<br>SIRET 132 411 497 00028<br>Table ${p.table} — ${now}</div>
 <div class="note">NOTE DE PAIEMENT (SANS DÉTAIL)</div>
-<div class="montant"><span>Montant réglé TTC</span><span>${euros(m)}</span></div>
+<div class="lig"><span>Nombre de repas</span><span>${nbRepas}</span></div>
+<div class="lig"><span>Base HT</span><span>${euros(ht)}</span></div>
+<div class="lig"><span>dont TVA 10 %</span><span>${euros(tva)}</span></div>
+<div class="montant"><span>Total TTC</span><span>${euros(m)}</span></div>
 <div class="note">Document à titre de justificatif de paiement</div>
 <div class="footer">SAS au capital de 1 000 € — RCS Narbonne 132 411 497<br>Siège : 83 avenue Jean Camp 11100 Narbonne — TVA FR06132411497</div>
 <script>window.onload=function(){window.print();setTimeout(()=>window.close(),1500);}<\/script>
@@ -3377,15 +3395,16 @@ function rafraichirModalPaiement(){
   renderPartage();
 }
 
-// Enregistre un paiement partiel dans l'addition (la table reste ouverte)
-async function enregistrerPaiementPartiel(tableNum,mode,montant,cles){
+// Enregistre un ou plusieurs paiements partiels (une entrée par mode) dans l'addition ; la table reste ouverte
+async function enregistrerPaiementPartiel(tableNum,entrees,cles){
   if(partielVerrou) return; partielVerrou=true;
   try{
-    const entree={id:Date.now()+'_'+Math.random().toString(36).slice(2,7),mode,montant,items:cles||[],
-      heure:new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})};
-    await db.collection('additions').doc(`table_${tableNum}`).update({partiels:firebase.firestore.FieldValue.arrayUnion(entree)});
+    const heure=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+    const nouvelles=entrees.map((e,i)=>({id:Date.now()+'_'+i+'_'+Math.random().toString(36).slice(2,7),mode:e.mode,montant:e.montant,heure,items:i===0?(cles||[]):[]}));
+    const encaisse=Math.round(nouvelles.reduce((s,x)=>s+x.montant,0)*100)/100;
+    await db.collection('additions').doc(`table_${tableNum}`).update({partiels:firebase.firestore.FieldValue.arrayUnion(...nouvelles)});
     const add=allAdditions[`table_${tableNum}`]||{};
-    add.partiels=[...(add.partiels||[]),entree];
+    add.partiels=[...(add.partiels||[]),...nouvelles];
     allAdditions[`table_${tableNum}`]=add;
     if(paiementEnCours && paiementEnCours.table===tableNum){
       const totalAddition=Math.round((add.total||0)*100)/100;
@@ -3396,9 +3415,61 @@ async function enregistrerPaiementPartiel(tableNum,mode,montant,cles){
       paiementEnCours.articles=articlesDe(add);
       rafraichirModalPaiement();
     }
-    showToast(`✅ ${euros(montant)} encaissés (${modePaiementInfo(mode).label}) — reste à payer ${euros(paiementEnCours?paiementEnCours.total:0)}`);
+    const detail=nouvelles.map(x=>modePaiementInfo(x.mode).label+' '+euros(x.montant)).join(' + ');
+    showToast(`✅ ${euros(encaisse)} encaissés (${detail}) — reste à payer ${euros(paiementEnCours?paiementEnCours.total:0)}`);
   }catch(e){showToast('❌ Paiement partiel non enregistré');console.error(e);}
   finally{partielVerrou=false;}
+}
+
+// Plusieurs modes pour un même client : la somme saisie doit être égale au montant à encaisser
+function majPaiementsMulti(){
+  const p=paiementEnCours; if(!p||p.histId) return;
+  const el=document.getElementById('pmTotal'), btn=document.getElementById('btnValiderMulti'); if(!el||!btn) return;
+  const montant=lireMontant(document.getElementById('partMontant')?.value);
+  let somme=0, titres=0;
+  MODES_PAIEMENT.forEach(m=>{const v=lireMontant(document.getElementById('pm_'+m.cle)?.value); somme+=v; if(m.cle==='titrerestaurant') titres+=v;});
+  somme=Math.round(somme*100)/100;
+  const pl=plafondTitres();
+  const trOk=titres<=pl.max+0.004;
+  const ecart=Math.round((montant-somme)*100)/100;
+  let msg;
+  if(somme<=0.004) msg='Saisis les montants par mode';
+  else if(Math.abs(ecart)<=0.004) msg=`<b style="color:var(--green)">✅ Saisi ${euros(somme)}</b>`;
+  else if(ecart>0) msg=`Saisi ${euros(somme)} — il manque <b style="color:var(--gold)">${euros(ecart)}</b>`;
+  else msg=`<b style="color:var(--red)">⚠️ Saisi ${euros(somme)} — ${euros(-ecart)} de trop</b>`;
+  if(!trOk) msg+=`<br><b style="color:var(--red)">⚠️ Titres-restaurant au-delà de ${euros(pl.max)}</b>`;
+  el.innerHTML=msg;
+  btn.disabled=!(montant>0.004 && somme>0.004 && Math.abs(ecart)<=0.004 && trOk);
+}
+
+// Le reste du montant à encaisser est mis dans ce mode
+function pmReste(cle){
+  const montant=lireMontant(document.getElementById('partMontant')?.value);
+  let autres=0;
+  MODES_PAIEMENT.forEach(m=>{ if(m.cle!==cle) autres+=lireMontant(document.getElementById('pm_'+m.cle)?.value); });
+  const reste=Math.round((montant-autres)*100)/100;
+  const input=document.getElementById('pm_'+cle); if(!input) return;
+  input.value=reste>0?reste.toFixed(2).replace('.',','):'';
+  majPaiementsMulti();
+}
+
+// Valide le paiement de ce client (plusieurs modes). Si ça solde la table, elle est clôturée.
+function validerPaiementMulti(){
+  const p=paiementEnCours; if(!p||p.histId) return;
+  const montant=lireMontant(document.getElementById('partMontant')?.value);
+  const entrees=MODES_PAIEMENT.map(m=>({mode:m.cle,montant:lireMontant(document.getElementById('pm_'+m.cle)?.value)})).filter(x=>x.montant>0);
+  const somme=Math.round(entrees.reduce((s,x)=>s+x.montant,0)*100)/100;
+  if(!entrees.length || Math.abs(somme-montant)>0.004){showToast('⚠️ Les modes saisis ne font pas le montant à encaisser');return;}
+  const coches=[...document.querySelectorAll('.part-art-cb:checked')];
+  const sommeArt=Math.round(coches.reduce((a,c)=>a+parseFloat(c.dataset.prix||0),0)*100)/100;
+  const cles=(coches.length && Math.abs(sommeArt-montant)<=0.004) ? coches.map(c=>c.dataset.key) : [];
+  const tableNum=p.table;
+  if(montant >= p.total-0.004){
+    fermerModalPaiement();
+    finaliserEncaissement(tableNum,{paiements:entrees,totalVu:p.total});
+    return;
+  }
+  enregistrerPaiementPartiel(tableNum,entrees,cles);
 }
 
 function validerPaiementMixte(){
