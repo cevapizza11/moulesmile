@@ -285,6 +285,13 @@ body.cuisine-plein{overflow:hidden}
 
 /* MODAL MODE DE PAIEMENT (ajouté le 17/10/2026) */
 .paiement-total{color:var(--gold);font-size:34px;font-weight:bold;text-align:center;margin:6px 0 14px}
+.part-box{background:rgba(255,255,255,.04);border:1px solid var(--blue-deep);border-radius:10px;padding:10px;margin-bottom:12px;font-size:13px}
+.part-line{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-bottom:8px}
+.part-btns{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
+.part-info{font-size:12px;color:var(--muted);margin-bottom:8px}
+.part-reste{font-size:13px;margin-top:6px;text-align:center}
+.part-art{display:flex;gap:6px;align-items:center;padding:3px 0;font-size:12px}
+.part-art span{margin-left:auto;color:var(--gold)}
 .paiement-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
 .btn-mode-pay{background:var(--surface-2);border:2px solid var(--gold);border-radius:12px;color:var(--text);padding:16px 8px;font-size:26px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px}
 .btn-mode-pay span{font-size:14px;font-weight:bold;color:var(--gold)}
@@ -513,7 +520,7 @@ input,select,button,textarea{font-family:inherit}
 
 <!-- HEADER -->
 <div class="header">
-  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.30/12/2026 14:30</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
+  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.01/01/2027 21:45</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
   <div class="stats-row">
     <div class="stat"><div class="num" id="statNouv">0</div><div class="lbl">Nouvelles</div></div>
     <div class="stat"><div class="num" id="statAdd">0</div><div class="lbl">Additions</div></div>
@@ -791,6 +798,7 @@ input,select,button,textarea{font-family:inherit}
     <h3 id="paiementTitre" style="text-align:center">💰 Encaisser</h3>
     <div class="modal-sub" style="text-align:center" id="paiementSousTitre">Comment le client a-t-il payé ?</div>
     <div class="paiement-total" id="paiementTotal">0,00 €</div>
+    <div id="paiementPartage"></div>
     <div class="paiement-grid" id="paiementModesSimples"></div>
     <button class="btn-mixte" id="btnBasculerMixte" onclick="basculerPaiementMixte()">➗ Paiement en plusieurs fois (mixte)</button>
     <div id="paiementMixte" style="display:none"></div>
@@ -821,7 +829,7 @@ input,select,button,textarea{font-family:inherit}
   </div>
 </div>
 
-<div class="version">v.30/12/2026 14:30 — Moule & Smile · Caisse</div>
+<div class="version">v.01/01/2027 21:45 — Moule & Smile · Caisse</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -2753,10 +2761,11 @@ async function recalcAddition(tableNum){
     return;
   }
   // Si le client avait déjà demandé l'addition, on garde cette demande (et son heure) pour ne pas perdre/relancer le chrono
-  let demande=null;
+  let demande=null, partielsConserves=null;
   try{
     const ex=await db.collection('additions').doc(`table_${tableNum}`).get();
     if(ex.exists && ex.data().statut==='demandee') demande={ts:ex.data().demandeTimestamp||ex.data().timestamp};
+    if(ex.exists && Array.isArray(ex.data().partiels)) partielsConserves=ex.data().partiels;
   }catch(e){}
   const doc={
     table:tableNum,
@@ -2766,6 +2775,7 @@ async function recalcAddition(tableNum){
     statut:demande?'demandee':'en_cours'
   };
   if(demande&&demande.ts) doc.demandeTimestamp=demande.ts;
+  if(partielsConserves) doc.partiels=partielsConserves;   // paiements partiels déjà encaissés (partage d'addition)
   await db.collection('additions').doc(`table_${tableNum}`).set(doc);
 }
 
@@ -3105,8 +3115,12 @@ async function encaisser(tableNum){
     return;
   }
   const add=allAdditions[`table_${tableNum}`];
-  paiementEnCours={table:tableNum,total:Math.round(((add&&add.total)||0)*100)/100};
-  afficherModalPaiement(`💰 Encaisser ${libelleTable(tableNum)}`,'Comment le client a-t-il payé ?');
+  const totalAddition=Math.round(((add&&add.total)||0)*100)/100;
+  const partiels=Array.isArray(add&&add.partiels)?add.partiels:[];
+  const dejaPaye=Math.round(partiels.reduce((s,x)=>s+x.montant,0)*100)/100;
+  paiementEnCours={table:tableNum,total:Math.round((totalAddition-dejaPaye)*100)/100,totalAddition,dejaPaye,partiels,nbPers:2,
+    articles:((add&&add.commandes)||[]).flatMap(c=>c.items||[])};
+  afficherModalPaiement(`💰 Encaisser ${libelleTable(tableNum)}`, dejaPaye>0?'Paiement partiel — reste à payer':'Comment le client a-t-il payé ?');
 }
 
 // Remplit et affiche la fenêtre des moyens de paiement pour paiementEnCours
@@ -3134,6 +3148,7 @@ function afficherModalPaiement(titre,sousTitre){
   document.getElementById('btnBasculerMixte').style.display='block';
   document.getElementById('paiementModesSimples').style.display='grid';
   majPaiementMixte();
+  renderPartage();
   document.getElementById('modalPaiement').classList.add('visible');
 }
 
@@ -3198,8 +3213,12 @@ function mettreLeReste(cle){
 
 function choisirPaiementSimple(cle){
   if(!paiementEnCours) return;
+  const p=paiementEnCours, tableNum=p.table;
+  // Montant saisi dans « Montant à encaisser » (toujours le reste pour une correction de paiement)
+  const montant=p.histId?p.total:lireMontant(document.getElementById('partMontant')?.value);
+  if(!(montant>0.004) || montant>p.total+0.004){showToast('⚠️ Montant à encaisser invalide');return;}
   // Titre-restaurant au-dessus du plafond : on passe en paiement mixte avec le maximum en titres, le reste à payer autrement
-  if(cle==='titrerestaurant' && paiementEnCours.total>PLAFOND_TITRE_RESTO+0.004){
+  if(cle==='titrerestaurant' && montant>PLAFOND_TITRE_RESTO+0.004){
     basculerPaiementMixte();
     const ic=document.getElementById('mixteCartesTR'); if(ic) ic.value=1;
     const it=document.getElementById('mixte_titrerestaurant'); if(it) it.value=PLAFOND_TITRE_RESTO.toFixed(2).replace('.',',');
@@ -3208,16 +3227,125 @@ function choisirPaiementSimple(cle){
     setTimeout(()=>{const el=document.getElementById('mixte_cb'); if(el) el.focus();},150);
     return;
   }
-  const tableNum=paiementEnCours.table;
-  if(paiementEnCours.histId){
-    const histId=paiementEnCours.histId, total=paiementEnCours.total;
+  if(p.histId){
+    const histId=p.histId;
     fermerModalPaiement();
-    enregistrerCorrectionPaiement(histId,[{mode:cle,montant:total}]);
+    enregistrerCorrectionPaiement(histId,[{mode:cle,montant:p.total}]);
     return;
   }
+  // Montant inférieur au reste : paiement partiel, la table reste ouverte
+  if(montant < p.total-0.004){ enregistrerPaiementPartiel(tableNum,cle,montant); return; }
+  // Montant = reste : on solde l'addition (montant:null = « le reste à payer », relu dans Firestore)
   fermerModalPaiement();
-  // montant:null = "toute l'addition" — le montant exact est relu dans Firestore au moment d'encaisser
   finaliserEncaissement(tableNum,{paiements:[{mode:cle,montant:null}]});
+}
+
+// ============================================================
+// PARTAGE DE L'ADDITION (ajouté le 01/01/2027)
+// Encaisser une partie de l'addition : par articles cochés, par nombre de personnes (÷ N)
+// ou un montant libre. Chaque paiement partiel est gardé dans additions/table_N.partiels ;
+// la table se clôture quand le reste à payer est soldé.
+// ============================================================
+let partielVerrou=false;
+
+function renderPartage(){
+  const box=document.getElementById('paiementPartage'); if(!box) return;
+  const p=paiementEnCours;
+  if(!p||p.histId){box.innerHTML='';return;}
+  const deja=p.dejaPaye||0;
+  const detail=(p.partiels||[]).map(x=>`${modePaiementInfo(x.mode).icone} ${euros(x.montant)}`).join(' · ');
+  box.innerHTML=`<div class="part-box">
+    ${deja>0?`<div class="part-info">Déjà encaissé : <b style="color:var(--gold)">${euros(deja)}</b> (${detail})<br>Total de l'addition : ${euros(p.totalAddition)}</div>`:''}
+    <div class="part-line"><span>💶 Montant à encaisser</span>
+      <input type="text" inputmode="decimal" id="partMontant" class="mixte-input" style="width:120px" value="${p.total.toFixed(2).replace('.',',')}" oninput="majPartage()"></div>
+    <div class="part-btns">
+      <button class="btn-reste" onclick="partToutLeReste()">Tout le reste</button>
+      <span style="font-size:12px">÷</span>
+      <input type="number" inputmode="numeric" min="1" max="30" id="partNbPers" class="mixte-input" style="width:60px" value="${p.nbPers||2}" oninput="partDiviser()">
+      <span style="font-size:12px">personnes</span>
+      <button class="btn-reste" onclick="partToggleArticles()">🧾 Par articles</button>
+    </div>
+    <div id="partArticles" style="display:none"></div>
+    <div class="part-reste" id="partReste"></div>
+  </div>`;
+  majPartage();
+}
+
+function majPartage(){
+  const p=paiementEnCours; if(!p||p.histId) return;
+  const el=document.getElementById('partReste'); if(!el) return;
+  const m=lireMontant(document.getElementById('partMontant')?.value);
+  const valide=m>0.004 && m<=p.total+0.004;
+  if(m<=0.004) el.innerHTML='Saisis le montant à encaisser';
+  else if(m>p.total+0.004) el.innerHTML=`<b style="color:var(--red)">⚠️ Supérieur au reste à payer (${euros(p.total)})</b>`;
+  else {
+    const apres=Math.round((p.total-m)*100)/100;
+    el.innerHTML = apres<=0.004
+      ? '<b style="color:var(--green)">✅ Ce paiement solde l\'addition</b>'
+      : `Reste à payer après ce paiement : <b style="color:var(--gold)">${euros(apres)}</b>`;
+  }
+  document.querySelectorAll('#paiementModesSimples .btn-mode-pay').forEach(b=>b.disabled=!valide);
+}
+
+function partToutLeReste(){
+  const p=paiementEnCours; if(!p) return;
+  document.getElementById('partMontant').value=p.total.toFixed(2).replace('.',',');
+  majPartage();
+}
+
+// ÷ N personnes : montant = reste / N, arrondi au centime supérieur (le dernier paiement règle le reste)
+function partDiviser(){
+  const p=paiementEnCours; if(!p) return;
+  const n=Math.max(1,Math.min(30,parseInt(document.getElementById('partNbPers')?.value)||1));
+  p.nbPers=n;
+  const part=Math.ceil(p.total*100/n)/100;
+  document.getElementById('partMontant').value=part.toFixed(2).replace('.',',');
+  majPartage();
+}
+
+function partToggleArticles(){
+  const box=document.getElementById('partArticles'); const p=paiementEnCours; if(!box||!p) return;
+  if(box.style.display!=='none'){box.style.display='none';return;}
+  box.innerHTML=p.articles.length
+    ? p.articles.map((it,i)=>`<label class="part-art"><input type="checkbox" class="part-art-cb" data-prix="${Math.round((it.prix||0)*100)/100}" onchange="partMajArticles()"> ${it.nom||'Article'} <span>${euros(it.prix)}</span></label>`).join('')
+    : '<i style="font-size:12px;color:var(--muted)">Aucun article</i>';
+  box.style.display='block';
+}
+
+function partMajArticles(){
+  const somme=[...document.querySelectorAll('.part-art-cb:checked')].reduce((a,c)=>a+parseFloat(c.dataset.prix||0),0);
+  document.getElementById('partMontant').value=(Math.round(somme*100)/100).toFixed(2).replace('.',',');
+  majPartage();
+}
+
+function rafraichirModalPaiement(){
+  if(!paiementEnCours) return;
+  document.getElementById('paiementTotal').textContent=euros(paiementEnCours.total);
+  renderPartage();
+}
+
+// Enregistre un paiement partiel dans l'addition (la table reste ouverte)
+async function enregistrerPaiementPartiel(tableNum,mode,montant){
+  if(partielVerrou) return; partielVerrou=true;
+  try{
+    const entree={id:Date.now()+'_'+Math.random().toString(36).slice(2,7),mode,montant,
+      heure:new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})};
+    await db.collection('additions').doc(`table_${tableNum}`).update({partiels:firebase.firestore.FieldValue.arrayUnion(entree)});
+    const add=allAdditions[`table_${tableNum}`]||{};
+    add.partiels=[...(add.partiels||[]),entree];
+    allAdditions[`table_${tableNum}`]=add;
+    if(paiementEnCours && paiementEnCours.table===tableNum){
+      const totalAddition=Math.round((add.total||0)*100)/100;
+      paiementEnCours.partiels=add.partiels;
+      paiementEnCours.totalAddition=totalAddition;
+      paiementEnCours.dejaPaye=Math.round(add.partiels.reduce((s,x)=>s+x.montant,0)*100)/100;
+      paiementEnCours.total=Math.round((totalAddition-paiementEnCours.dejaPaye)*100)/100;
+      paiementEnCours.articles=(add.commandes||[]).flatMap(c=>c.items||[]);
+      rafraichirModalPaiement();
+    }
+    showToast(`✅ ${euros(montant)} encaissés (${modePaiementInfo(mode).label}) — reste à payer ${euros(paiementEnCours?paiementEnCours.total:0)}`);
+  }catch(e){showToast('❌ Paiement partiel non enregistré');console.error(e);}
+  finally{partielVerrou=false;}
 }
 
 function validerPaiementMixte(){
@@ -3288,20 +3416,25 @@ async function finaliserEncaissement(tableNum,choix){
     const addData=addSnap.exists?addSnap.data():{total:0,commandes:[]};
     const totalAddition=Math.round((addData.total||0)*100)/100;
 
-    // Répartition du paiement par mode (vide pour un repas employé)
-    let paiements=[];
+    // Répartition du paiement (vide pour un repas employé). Les paiements partiels déjà encaissés
+    // (additions.partiels) sont repris en tête ; on ne réclame que le reste à payer.
+    const partielsDejaPayes=Array.isArray(addData.partiels)?addData.partiels:[];
+    const dejaPayeAvant=Math.round(partielsDejaPayes.reduce((s,x)=>s+x.montant,0)*100)/100;
+    const resteDu=Math.round((totalAddition-dejaPayeAvant)*100)/100;
+    let nouveaux=[];
     if(!estRepasEmploye && choix.paiements){
       if(choix.paiements.length===1 && choix.paiements[0].montant===null){
-        paiements=[{mode:choix.paiements[0].mode,montant:totalAddition}];
+        nouveaux=[{mode:choix.paiements[0].mode,montant:resteDu}];
       } else {
         // Paiement mixte : si l'addition a été modifiée entre-temps, on refuse plutôt que d'enregistrer un faux montant
-        if(choix.totalVu!==undefined && Math.abs(choix.totalVu-totalAddition)>0.004){
-          showToast(`⚠️ L'addition a changé (${euros(totalAddition)}) — refais le paiement mixte`);
+        if(choix.totalVu!==undefined && Math.abs(choix.totalVu-resteDu)>0.004){
+          showToast(`⚠️ L'addition a changé (reste à payer ${euros(resteDu)}) — refais le paiement`);
           return;
         }
-        paiements=choix.paiements;
+        nouveaux=choix.paiements;
       }
     }
+    const paiements=estRepasEmploye?[]:[...partielsDejaPayes.map(x=>({mode:x.mode,montant:x.montant})),...nouveaux];
     const totalPaye=Math.round(paiements.reduce((s,p)=>s+p.montant,0)*100)/100;
     const surplusTitres=Math.max(0,Math.round((totalPaye-totalAddition)*100)/100);
     const modePaiement=estRepasEmploye?'offert':(paiements.length===1?paiements[0].mode:'mixte');
