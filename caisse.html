@@ -520,7 +520,7 @@ input,select,button,textarea{font-family:inherit}
 
 <!-- HEADER -->
 <div class="header">
-  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.01/01/2027 22:45</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
+  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.01/01/2027 22:33</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
   <div class="stats-row">
     <div class="stat"><div class="num" id="statNouv">0</div><div class="lbl">Nouvelles</div></div>
     <div class="stat"><div class="num" id="statAdd">0</div><div class="lbl">Additions</div></div>
@@ -829,7 +829,7 @@ input,select,button,textarea{font-family:inherit}
   </div>
 </div>
 
-<div class="version">v.01/01/2027 22:45 — Moule & Smile · Caisse</div>
+<div class="version">v.01/01/2027 22:33 — Moule & Smile · Caisse</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -3268,9 +3268,11 @@ function renderPartage(){
     return;
   }
   const deja=p.dejaPaye||0;
-  const detail=(p.partiels||[]).map(x=>`${modePaiementInfo(x.mode).icone} ${euros(x.montant)}`).join(' · ');
+  const lignesPartiels=(p.partiels||[]).map(x=>`<div class="part-art" style="justify-content:space-between">
+      <span>${modePaiementInfo(x.mode).icone} ${modePaiementInfo(x.mode).label} ${euros(x.montant)} <span style="color:var(--muted)">(${x.heure||''})</span></span>
+      <button class="btn-reste" style="padding:2px 8px" onclick="demanderPwdPuis(()=>annulerPaiementPartiel(${p.table},'${x.id}'))">✕ Annuler</button></div>`).join('');
   box.innerHTML=`<div class="part-box">
-    ${deja>0?`<div class="part-info">Déjà encaissé : <b style="color:var(--gold)">${euros(deja)}</b> (${detail})<br>Total de l'addition : ${euros(p.totalAddition)}</div>`:''}
+    ${deja>0?`<div class="part-info">Déjà encaissé : <b style="color:var(--gold)">${euros(deja)}</b><br>Total de l'addition : ${euros(p.totalAddition)}</div>${lignesPartiels}`:''}
     <div class="part-line"><span>💶 Montant à encaisser</span>
       <input type="text" inputmode="decimal" id="partMontant" class="mixte-input" style="width:120px" value="${p.total.toFixed(2).replace('.',',')}" oninput="majPartage()"></div>
     <div class="part-btns">
@@ -3396,6 +3398,31 @@ html,body{width:80mm;overflow:hidden}
 <script>window.onload=function(){window.print();setTimeout(()=>window.close(),1500);}<\/script>
 </body></html>`);
   win.document.close();
+}
+
+// Annule un paiement partiel (après le code) : il disparaît de l'addition, ses articles redeviennent disponibles
+async function annulerPaiementPartiel(tableNum,idPaiement){
+  try{
+    const ref=db.collection('additions').doc(`table_${tableNum}`);
+    const snap=await ref.get();
+    if(!snap.exists){showToast('❌ Addition introuvable');return;}
+    const liste=Array.isArray(snap.data().partiels)?snap.data().partiels:[];
+    const cible=liste.find(x=>x.id===idPaiement);
+    if(!cible){showToast('⚠️ Ce paiement n\'existe plus');return;}
+    if(!confirm(`Annuler le paiement de ${euros(cible.montant)} (${modePaiementInfo(cible.mode).label}) ?`)) return;
+    await ref.update({partiels:liste.filter(x=>x.id!==idPaiement)});
+    const add=allAdditions[`table_${tableNum}`];
+    if(add) add.partiels=(add.partiels||[]).filter(x=>x.id!==idPaiement);
+    if(paiementEnCours && paiementEnCours.table===tableNum){
+      paiementEnCours.partiels=(add&&add.partiels)||[];
+      paiementEnCours.articles=add?articlesDe(add):paiementEnCours.articles;
+      paiementEnCours.dejaPaye=Math.round(paiementEnCours.partiels.reduce((s,x)=>s+x.montant,0)*100)/100;
+      paiementEnCours.total=Math.round(((add&&add.total)||0)*100)/100 - paiementEnCours.dejaPaye;
+      paiementEnCours.total=Math.round(paiementEnCours.total*100)/100;
+      rafraichirModalPaiement();
+    }
+    showToast(`↩️ Paiement de ${euros(cible.montant)} annulé`);
+  }catch(e){showToast('❌ Annulation impossible');console.error(e);}
 }
 
 // Clôture la table sans nouveau paiement (le reste est déjà entièrement encaissé)
