@@ -406,7 +406,7 @@ body{background:var(--bg);color:var(--text)}
 
 <div class="header">
   <h1><span class="brand-mark">M</span>Moule <em>&amp;</em> Smile</h1>
-  <div class="build-mini">v.30/12/2026 14:20</div>
+  <div class="build-mini">v.02/01/2027 09:25</div>
   <div class="header-badges">
     <button id="btnLangue" class="theme-btn" style="font-size:11px;font-weight:bold;letter-spacing:.3px" onclick="cycleLangueClient()" title="Language / Langue / Sprache / Idioma">FR</button>
     <button id="btnTheme" class="theme-btn" onclick="cycleTheme()" title="Affichage : automatique / clair / sombre">🌓</button>
@@ -630,7 +630,7 @@ body{background:var(--bg);color:var(--text)}
     <h3>🧒 Menu enfant</h3>
     <div class="modal-sub">Qu'est-ce que votre enfant souhaite manger ?</div>
     <div class="modal-list" id="modalMenuEnfantList"></div>
-    <button class="modal-close" onclick="fermerModalMenuEnfant()">Plus tard — je choisirai avec le serveur</button>
+    
   </div>
 </div>
 
@@ -640,7 +640,7 @@ body{background:var(--bg);color:var(--text)}
   <div class="modal-box">
     <h3 id="modalOptionTitre">Choisissez une option</h3>
     <div class="modal-list" id="modalOptionList"></div>
-    <button class="modal-close" onclick="fermerModalOption()">Plus tard — je choisirai avec le serveur</button>
+    
   </div>
 </div>
 
@@ -700,11 +700,11 @@ body{background:var(--bg);color:var(--text)}
     <h3>🧒 Menu Enfant / Ado</h3>
     <div class="modal-sub">À volonté — que souhaite-t-il manger ?</div>
     <div class="modal-list" id="modalMenuAdoList"></div>
-    <button class="modal-close" onclick="fermerModalMenuAdo()">Plus tard — je choisirai avec le serveur</button>
+    
   </div>
 </div>
 
-<div class="version">v.30/12/2026 14:20 — Moule & Smile</div>
+<div class="version">v.02/01/2027 09:25 — Moule & Smile</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -1639,7 +1639,7 @@ function ouvrirProchainePopupOption(uidItem,etapes,index,source){
   const famillesOptions=c.famillesOptions||{};
   const etape=etapes[index];
   const famille=famillesOptions[etape.idFamille];
-  if(!famille||!famille.options||!famille.options.length){
+  if(!famille||!(famille.options||[]).some(o=>o.actif)){
     // Famille introuvable ou vide → on passe à l'étape suivante sans bloquer
     ouvrirProchainePopupOption(uidItem,etapes,index+1,source);
     return;
@@ -2702,7 +2702,7 @@ function choisirMenuEnfant(id,nom,desc){
 function fermerModalMenuEnfant(){
   enfantItemUid=null;
   document.getElementById('modalMenuEnfant').classList.remove('visible');
-  showToast('✅ Enfant gratuit ajouté — menu à choisir avec le serveur');
+  showToast('✅ Enfant gratuit ajouté — choisissez son menu');
 }
 
 // ============================================================
@@ -2757,7 +2757,7 @@ function choisirMenuAdo(choixId,choixNom){
 function fermerModalMenuAdo(){
   document.getElementById('modalMenuAdo').classList.remove('visible');
   adoEnAttenteUid=null;
-  showToast('✅ Menu ajouté — choix à préciser avec le serveur');
+  showToast('✅ Menu ajouté — choisissez votre option');
 }
 </script>
 
