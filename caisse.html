@@ -520,7 +520,7 @@ input,select,button,textarea{font-family:inherit}
 
 <!-- HEADER -->
 <div class="header">
-  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.02/01/2027 10:12</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
+  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.02/01/2027 10:32</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
   <div class="stats-row">
     <div class="stat"><div class="num" id="statNouv">0</div><div class="lbl">Nouvelles</div></div>
     <div class="stat"><div class="num" id="statAdd">0</div><div class="lbl">Additions</div></div>
@@ -674,10 +674,9 @@ input,select,button,textarea{font-family:inherit}
 <!-- ===== ONGLET CA ===== -->
 <div class="tab-content" id="tab-ca">
   <div class="ca-grid">
-    <div class="ca-box"><div class="ca-num" id="caTotal">0 €</div><div class="ca-lbl">CA Total</div></div>
+    <div class="ca-box"><div class="ca-num" id="caTotal">0 €</div><div class="ca-lbl">CA Total</div><div class="ca-lbl" style="margin-top:6px;color:var(--gold)">Ticket moyen / couvert : <b id="caMoyen">0 €</b></div></div>
     <div class="ca-box"><div class="ca-num" id="caNb">0</div><div class="ca-lbl">Commandes</div></div>
     <div class="ca-box"><div class="ca-num" id="caCouverts">0</div><div class="ca-lbl">Couverts</div></div>
-    <div class="ca-box"><div class="ca-num" id="caMoyen">0 €</div><div class="ca-lbl">Ticket moyen / couvert</div></div>
   </div>
   <table class="ca-table">
     <thead><tr><th>Heure</th><th>Table</th><th>Articles</th><th>Total</th><th>Statut</th></tr></thead>
@@ -829,7 +828,7 @@ input,select,button,textarea{font-family:inherit}
   </div>
 </div>
 
-<div class="version">v.02/01/2027 10:12 — Moule & Smile · Caisse</div>
+<div class="version">v.02/01/2027 10:32 — Moule & Smile · Caisse</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
