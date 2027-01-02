@@ -520,7 +520,7 @@ input,select,button,textarea{font-family:inherit}
 
 <!-- HEADER -->
 <div class="header">
-  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.02/01/2027 11:00</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
+  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.02/01/2027 11:15</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
   <div class="stats-row">
     <div class="stat"><div class="num" id="statNouv">0</div><div class="lbl">Nouvelles</div></div>
     <div class="stat"><div class="num" id="statAdd">0</div><div class="lbl">Additions</div></div>
@@ -829,7 +829,7 @@ input,select,button,textarea{font-family:inherit}
   </div>
 </div>
 
-<div class="version">v.02/01/2027 11:00 — Moule & Smile · Caisse</div>
+<div class="version">v.02/01/2027 11:15 — Moule & Smile · Caisse</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -1760,8 +1760,8 @@ function ouvrirModalJeton(jetonId,numero){
   jetonEnCoursActivation=jetonId;
   document.getElementById('jetonModalTitre').textContent=enAttente?`🎫 Jeton n°${numero} — Attribuer une table`:`🎫 Jeton n°${numero}`;
   document.getElementById('jetonTableInput').value=estActif?j.table:'';
-  document.getElementById('jetonCouvertsInput').value=(estActif&&j.couverts)?j.couverts:'';
   document.getElementById('jetonUnitesInput').value=(estActif&&j.unites)?j.unites:'';
+  document.getElementById('jetonCouvertsInput').value=(estActif&&j.couverts)?j.couverts:(estActif?couvertsParDefaut(j.unites):'');
   document.getElementById('btnReimprimerJeton').style.display=estActif?'block':'none';
   document.getElementById('btnCopierLienJeton').style.display=estActif?'block':'none';
   document.getElementById('btnLibererJeton').style.display=estActif?'block':'none';
@@ -1813,12 +1813,15 @@ async function supprimerJetonDepuisModal(){
   }catch(e){console.error(e);showToast('❌ Erreur suppression');}
 }
 
+// Couverts automatiques : 2 par table (ex. 2 tables assemblées = 4). Corrigeable à la main.
+function couvertsParDefaut(unites){ return 2*Math.max(1,parseInt(unites)||1); }
+
 async function validerActivationJeton(){
   if(!jetonEnCoursActivation) return;
   const val=parseInt(document.getElementById('jetonTableInput').value);
   if(!val||val<1||val>150){showToast('⚠️ Numéro de table invalide');return;}
-  const couverts=parseInt(document.getElementById('jetonCouvertsInput').value)||null;
   const unites=parseInt(document.getElementById('jetonUnitesInput').value)||1;
+  const couverts=parseInt(document.getElementById('jetonCouvertsInput').value)||couvertsParDefaut(unites);
   try{
     await migrerCommandesAttente(jetonEnCoursActivation,val);
     await db.collection('jetons').doc(jetonEnCoursActivation).update({
@@ -1867,7 +1870,7 @@ async function validerNouvelleTable(){
   const val=parseInt(document.getElementById('ntTableInput').value);
   if(!val||val<1||val>150){showToast('⚠️ Numéro de table invalide');return;}
   const unites=parseInt(document.getElementById('ntUnitesInput').value)||1;
-  const couverts=parseInt(document.getElementById('ntCouvertsInput').value)||null;
+  const couverts=parseInt(document.getElementById('ntCouvertsInput').value)||couvertsParDefaut(unites);
 
   // La fenêtre d'impression s'ouvre ici, au clic direct sur "Créer et imprimer" — c'est le
   // seul moment fiable pour l'ouvrir sans risquer un blocage par le navigateur, puisqu'aucune
@@ -3707,7 +3710,7 @@ async function liberJetonDeTable(tableNum, totalAddition, aCommandeRepas){
         const dureeSecondes=Math.round((maintenant-arrivee.getTime())/1000);
         db.collection('visites').add({
           table:tableNum,
-          couverts:data.couverts||null,
+          couverts:data.couverts||couvertsParDefaut(data.unites),
           type:aCommandeRepas?'repas':'boisson',
           dureeMinutes,
           dureeSecondes,
@@ -3861,7 +3864,7 @@ function renderCA(){
   cmds.forEach(c=>{
     if(c.table==null || couvertsParTable[c.table]) return;
     const jetonT=Object.values(allJetons).find(j=>j.statut==='actif' && j.table===c.table);
-    const n=(jetonT&&jetonT.couverts)||c.couverts||0;
+    const n=(jetonT&&(jetonT.couverts||couvertsParDefaut(jetonT.unites)))||c.couverts||0;
     if(n) couvertsParTable[c.table]=n;
   });
   const couvertsOuverts=Object.values(couvertsParTable).reduce((s,n)=>s+n,0);
