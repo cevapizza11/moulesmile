@@ -365,7 +365,7 @@ input[type=file]::file-selector-button{background:var(--surface-3);color:var(--t
   </div>
   <h1>Admin — Moule & Smile</h1>
   <div class="header-right">
-    <span class="build" title="Version déployée">v.02/01/2027 09:05</span>
+    <span class="build" title="Version déployée">v.02/01/2027 09:15</span>
     <button class="save-btn" onclick="sauvegarder()">Publier</button>
   </div>
 </div>
@@ -858,7 +858,7 @@ input[type=file]::file-selector-button{background:var(--surface-3);color:var(--t
   </div>
 </div>
 
-<div class="version">v.02/01/2027 09:05 — Moule & Smile · Console carte</div>
+<div class="version">v.02/01/2027 09:15 — Moule & Smile · Console carte</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -1336,11 +1336,32 @@ function exporterCarteEnExcel(){
     ["N à S  Traductions","Nom et description en anglais (EN), allemand (DE) et espagnol (ES)","Facultatif. Vide = le client voit le texte français."],
     [""],
     ["Nouveau produit : choisir un ID unique (ex. re_pizza1), le remplir, puis renseigner la colonne J une fois créé dans Hiboutik."],
-    ["Les familles d'options (sauces, coulis, croquant) ne sont PAS dans ce fichier : elles sont conservées telles quelles à l'import."]
+    ["Les familles d'options sont dans les onglets « Familles Options » (choix) et « Options Produits » (liens produit → famille). Réimporter ces onglets remplace les familles et liens existants."]
   ];
   const wsI=XLSX.utils.aoa_to_sheet(instr);
   wsI['!cols']=[{wch:22},{wch:60},{wch:70}];
   XLSX.utils.book_append_sheet(wb,wsI,'INSTRUCTIONS');
+  // Onglet « Familles Options » : une ligne par choix (même format que l'import)
+  const famLignes=[['ID Famille','Nom famille','ID Option','Nom option','Supplément EUR','Actif (OUI/NON)','Ordre','ID Hiboutik']];
+  Object.values(carte.famillesOptions||{}).forEach(f=>{
+    (f.options||[]).forEach(o=>{
+      famLignes.push([f.id,f.nom||'',o.id,o.nom||'',o.supplement||0,o.actif===false?'NON':'OUI',o.ordre||'',o.idHiboutik||'']);
+    });
+  });
+  const wsF=XLSX.utils.aoa_to_sheet(famLignes);
+  wsF['!cols']=[{wch:16},{wch:20},{wch:18},{wch:24},{wch:14},{wch:14},{wch:8},{wch:12}];
+  XLSX.utils.book_append_sheet(wb,wsF,'Familles Options');
+  // Onglet « Options Produits » : quelles familles sont proposées pour chaque produit
+  const optLignes=[['ID Produit','Nom produit','ID Famille','Étape','Actif (OUI/NON)']];
+  Object.entries(carte.optionsProduits||{}).forEach(([idProduit,liste])=>{
+    const prod=(carte.categories||[]).flatMap(c=>c.produits||[]).find(pr=>pr.id===idProduit);
+    (liste||[]).forEach(e=>{
+      optLignes.push([idProduit,prod?(prod.nom||''):'',e.idFamille,e.etape||'','OUI']);
+    });
+  });
+  const wsO=XLSX.utils.aoa_to_sheet(optLignes);
+  wsO['!cols']=[{wch:16},{wch:28},{wch:18},{wch:8},{wch:14}];
+  XLSX.utils.book_append_sheet(wb,wsO,'Options Produits');
   XLSX.writeFile(wb,'MouleSmile_Carte.xlsx');
   showToast('✅ Carte téléchargée');
 }
