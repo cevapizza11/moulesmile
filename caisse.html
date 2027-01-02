@@ -520,7 +520,7 @@ input,select,button,textarea{font-family:inherit}
 
 <!-- HEADER -->
 <div class="header">
-  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.01/01/2027 22:33</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
+  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.02/01/2027 10:12</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
   <div class="stats-row">
     <div class="stat"><div class="num" id="statNouv">0</div><div class="lbl">Nouvelles</div></div>
     <div class="stat"><div class="num" id="statAdd">0</div><div class="lbl">Additions</div></div>
@@ -555,7 +555,7 @@ input,select,button,textarea{font-family:inherit}
 <div class="toast" id="toast"></div>
 
 <!-- MODAL MOT DE PASSE -->
-<div class="modal-overlay" id="modalPwd">
+<div class="modal-overlay" id="modalPwd" style="z-index:1000">
   <div class="modal-box" style="text-align:center">
     <h3>🔒 Code requis</h3>
     <div class="modal-sub">Pour modifier une commande</div>
@@ -829,7 +829,7 @@ input,select,button,textarea{font-family:inherit}
   </div>
 </div>
 
-<div class="version">v.01/01/2027 22:33 — Moule & Smile · Caisse</div>
+<div class="version">v.02/01/2027 10:12 — Moule & Smile · Caisse</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -3118,7 +3118,8 @@ async function encaisser(tableNum){
   const totalAddition=Math.round(((add&&add.total)||0)*100)/100;
   const partiels=Array.isArray(add&&add.partiels)?add.partiels:[];
   const dejaPaye=Math.round(partiels.reduce((s,x)=>s+x.montant,0)*100)/100;
-  paiementEnCours={table:tableNum,total:Math.round((totalAddition-dejaPaye)*100)/100,totalAddition,dejaPaye,partiels,nbPers:2,
+  const jetonTable=Object.values(allJetons).find(j=>j.statut==='actif' && j.table===tableNum);
+  paiementEnCours={table:tableNum,total:Math.round((totalAddition-dejaPaye)*100)/100,totalAddition,dejaPaye,partiels,nbPers:(jetonTable&&jetonTable.couverts)||2,
     articles:articlesDe(add), articlesOuverts:false};
   afficherModalPaiement(`💰 Encaisser ${libelleTable(tableNum)}`, dejaPaye>0?'Paiement partiel — reste à payer':'Comment le client a-t-il payé ?');
 }
@@ -3283,6 +3284,7 @@ function renderPartage(){
       <button class="btn-reste" onclick="partToggleArticles()">🧾 Par articles</button>
       <span style="font-size:12px">Repas</span>
       <input type="number" inputmode="numeric" min="1" max="30" id="noteRepas" class="mixte-input" style="width:60px" value="${p.noteRepas||1}" oninput="paiementEnCours.noteRepas=Math.max(1,parseInt(this.value)||1)">
+      <input type="text" inputmode="decimal" id="noteMontant" class="mixte-input" style="width:80px" placeholder="Montant" title="Montant de la note (vide = montant à encaisser)">
       <button class="btn-reste" onclick="imprimerNoteSansDetail()">🧾 Note sans détail</button>
     </div>
     <div id="partArticles" style="display:none"></div>
@@ -3364,7 +3366,8 @@ function articlesDe(add){
 // Note de paiement SANS détail des articles (justificatif pour note de frais), sans clôturer la table
 function imprimerNoteSansDetail(){
   const p=paiementEnCours; if(!p) return;
-  const m=lireMontant(document.getElementById('partMontant')?.value)||p.total;
+  const saisi=lireMontant(document.getElementById('noteMontant')?.value);
+  const m=saisi>0?saisi:(lireMontant(document.getElementById('partMontant')?.value)||p.total);
   if(!(m>0.004)){showToast('⚠️ Montant à noter invalide');return;}
   const now=new Date().toLocaleString('fr-FR');
   const nbRepas=Math.max(1,parseInt(document.getElementById('noteRepas')?.value)||p.noteRepas||1);
