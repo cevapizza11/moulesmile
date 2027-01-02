@@ -520,7 +520,7 @@ input,select,button,textarea{font-family:inherit}
 
 <!-- HEADER -->
 <div class="header">
-  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.02/01/2027 10:32</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
+  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.02/01/2027 10:55</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
   <div class="stats-row">
     <div class="stat"><div class="num" id="statNouv">0</div><div class="lbl">Nouvelles</div></div>
     <div class="stat"><div class="num" id="statAdd">0</div><div class="lbl">Additions</div></div>
@@ -591,6 +591,7 @@ input,select,button,textarea{font-family:inherit}
 
 <!-- ===== ONGLET COMMANDES ===== -->
 <div class="tab-content actif" id="tab-commandes">
+  <div id="caResume" style="padding:8px 12px;font-size:13px;color:var(--gold);border-bottom:1px solid var(--blue-deep)">💰 CA : 0,00 € · Ticket moyen / couvert : 0 €</div>
   <div class="status-bar"><div class="dot"></div>🚨 Mode rush : cliquez "Nouvelles uniquement" pour ne voir que les commandes non traitées — "✓ Vu" les bascule en Addition</div>
   <div class="filtre-bar">
     <button class="btn-filtre actif" id="filtreToutes" onclick="setFiltre('toutes',this)">Toutes</button>
@@ -828,7 +829,7 @@ input,select,button,textarea{font-family:inherit}
   </div>
 </div>
 
-<div class="version">v.02/01/2027 10:32 — Moule & Smile · Caisse</div>
+<div class="version">v.02/01/2027 10:55 — Moule & Smile · Caisse</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -3664,7 +3665,7 @@ async function finaliserEncaissement(tableNum,choix){
     // Marquer toutes les commandes réglées + supprimer addition + supprimer alerte
     const snap=await db.collection('commandes').where('table','==',tableNum).get();
     const b=db.batch();
-    snap.forEach(d=>b.update(d.ref,{statut:'regle'}));
+    snap.forEach(d=>b.update(d.ref,{statut:'regle',...(jetonActif&&jetonActif.couverts?{couverts:jetonActif.couverts}:{})}));
     b.delete(addRef);
     const alerteRef=db.collection('alertes').doc(`addition_table_${tableNum}`);
     b.delete(alerteRef);
@@ -3843,13 +3844,17 @@ function renderCA(){
   // les couverts d'une même table qui a passé plusieurs commandes successives
   const couvertsParTable={};
   cmds.forEach(c=>{
-    if(c.table!=null && c.couverts && !couvertsParTable[c.table]){
-      couvertsParTable[c.table]=c.couverts;
-    }
+    if(c.table==null || couvertsParTable[c.table]) return;
+    const jetonT=Object.values(allJetons).find(j=>j.statut==='actif' && j.table===c.table);
+    const n=c.couverts||(jetonT&&jetonT.couverts)||0;
+    if(n) couvertsParTable[c.table]=n;
   });
   const totalCouverts=Object.values(couvertsParTable).reduce((s,n)=>s+n,0);
   document.getElementById('caCouverts').textContent=totalCouverts;
-  document.getElementById('caMoyen').textContent=totalCouverts?(total/totalCouverts).toFixed(2).replace('.',',')+'€':'0 €';
+  const moyenTxt=totalCouverts?(total/totalCouverts).toFixed(2).replace('.',',')+' €':'0 €';
+  document.getElementById('caMoyen').textContent=moyenTxt;
+  const resume=document.getElementById('caResume');
+  if(resume) resume.textContent=`💰 CA : ${total.toFixed(2).replace('.',',')} € · Ticket moyen / couvert : ${moyenTxt} (${totalCouverts} couvert${totalCouverts>1?'s':''})`;
 
   const statutColors={nouvelle:'var(--gold)',en_addition:'var(--green)',vue:'var(--green)',regle:'var(--faint)'};
   document.getElementById('caTableBody').innerHTML=cmds
