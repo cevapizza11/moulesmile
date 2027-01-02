@@ -520,7 +520,7 @@ input,select,button,textarea{font-family:inherit}
 
 <!-- HEADER -->
 <div class="header">
-  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.02/01/2027 11:15</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
+  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.02/01/2027 11:50</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
   <div class="stats-row">
     <div class="stat"><div class="num" id="statNouv">0</div><div class="lbl">Nouvelles</div></div>
     <div class="stat"><div class="num" id="statAdd">0</div><div class="lbl">Additions</div></div>
@@ -829,7 +829,7 @@ input,select,button,textarea{font-family:inherit}
   </div>
 </div>
 
-<div class="version">v.02/01/2027 11:15 — Moule & Smile · Caisse</div>
+<div class="version">v.02/01/2027 11:50 — Moule & Smile · Caisse</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -3684,7 +3684,7 @@ async function finaliserEncaissement(tableNum,choix){
     showToast(`✅ ${libelleTable(tableNum)} encaissée — ${libPay}`);
     chargerHistorique();
     await liberJetonDeTable(tableNum, addData.total||0, aCommandeRepas);
-    setTimeout(chargerVisitesService,1500);
+    setTimeout(chargerVisitesService,3000);
   }catch(e){showToast('❌ Erreur encaissement');console.error(e);}
   finally{encaissementVerrou=false;}
 }
@@ -3859,7 +3859,9 @@ function renderCA(){
   // Ticket moyen par COUVERT (pas par commande) — on prend le nombre de couverts déclaré
   // une seule fois par table (le premier trouvé), pour ne pas compter plusieurs fois
   // les couverts d'une même table qui a passé plusieurs commandes successives
-  // Tables encore ouvertes : couverts du jeton actif (saisis à l'ouverture de la table)
+  // Couverts par table du service : jeton actif si la table est ouverte, sinon le nombre
+  // enregistré sur ses commandes à l'encaissement. Une table reste comptée après sa fermeture
+  // (ses commandes restent « réglées »), donc le chiffre ne baisse plus quand on encaisse.
   const couvertsParTable={};
   cmds.forEach(c=>{
     if(c.table==null || couvertsParTable[c.table]) return;
@@ -3868,8 +3870,10 @@ function renderCA(){
     if(n) couvertsParTable[c.table]=n;
   });
   const couvertsOuverts=Object.values(couvertsParTable).reduce((s,n)=>s+n,0);
-  // Tables déjà fermées du service : couverts enregistrés à leur départ (collection visites)
-  const couvertsClos=visitesService.reduce((s,v)=>s+(v.couverts||0),0);
+  // Visites fermées dont la table n'apparaît pas dans les commandes du service (anciennes tables)
+  const couvertsClos=visitesService
+    .filter(v=>v.table==null || !(v.table in couvertsParTable))
+    .reduce((s,v)=>s+(v.couverts||couvertsParDefaut(v.unites)),0);
   const totalCouverts=couvertsOuverts+couvertsClos;
   document.getElementById('caCouverts').textContent=totalCouverts;
   const moyenTxt=totalCouverts?(total/totalCouverts).toFixed(2).replace('.',',')+' €':'0 €';
