@@ -520,7 +520,7 @@ input,select,button,textarea{font-family:inherit}
 
 <!-- HEADER -->
 <div class="header">
-  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.02/01/2027 10:55</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
+  <h1><span class="brand-mark">M</span><span class="brand-txt"><span class="brand-name">Moule <em>&amp;</em> Smile</span><span id="motCaisse" onclick="tapMotCaisse()" style="cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">CAISSE</span></span><span class="build-tag">v.02/01/2027 11:00</span><button id="btnPleinEcran" type="button" onclick="basculerPleinEcran()" title="Plein écran">⛶</button></h1>
   <div class="stats-row">
     <div class="stat"><div class="num" id="statNouv">0</div><div class="lbl">Nouvelles</div></div>
     <div class="stat"><div class="num" id="statAdd">0</div><div class="lbl">Additions</div></div>
@@ -829,7 +829,7 @@ input,select,button,textarea{font-family:inherit}
   </div>
 </div>
 
-<div class="version">v.02/01/2027 10:55 — Moule & Smile · Caisse</div>
+<div class="version">v.02/01/2027 11:00 — Moule & Smile · Caisse</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -3680,7 +3680,8 @@ async function finaliserEncaissement(tableNum,choix){
     const libPay=estRepasEmploye?'repas offert':(paiements.length===1?modePaiementInfo(paiements[0].mode).label:'paiement mixte');
     showToast(`✅ ${libelleTable(tableNum)} encaissée — ${libPay}`);
     chargerHistorique();
-    liberJetonDeTable(tableNum, addData.total||0, aCommandeRepas);
+    await liberJetonDeTable(tableNum, addData.total||0, aCommandeRepas);
+    setTimeout(chargerVisitesService,1500);
   }catch(e){showToast('❌ Erreur encaissement');console.error(e);}
   finally{encaissementVerrou=false;}
 }
@@ -3832,6 +3833,19 @@ function viderHistorique(){
 // ============================================================
 // CA
 // ============================================================
+// Visites du service en cours (tables déjà fermées) : leurs couverts comptent dans le ticket moyen du jour
+let visitesService=[];
+async function chargerVisitesService(){
+  try{
+    const debut=getDebutService();
+    const snap=await db.collection('visites').where('heureDepart','>=',firebase.firestore.Timestamp.fromDate(debut)).get();
+    visitesService=snap.docs.map(x=>x.data());
+    renderCA();
+  }catch(e){console.error('Visites du service',e);}
+}
+chargerVisitesService();
+setInterval(chargerVisitesService,60000);
+
 function renderCA(){
   const cmds=Object.values(allCommandes);
   const total=cmds.reduce((s,c)=>s+(c.total||0),0);
@@ -3842,14 +3856,18 @@ function renderCA(){
   // Ticket moyen par COUVERT (pas par commande) — on prend le nombre de couverts déclaré
   // une seule fois par table (le premier trouvé), pour ne pas compter plusieurs fois
   // les couverts d'une même table qui a passé plusieurs commandes successives
+  // Tables encore ouvertes : couverts du jeton actif (saisis à l'ouverture de la table)
   const couvertsParTable={};
   cmds.forEach(c=>{
     if(c.table==null || couvertsParTable[c.table]) return;
     const jetonT=Object.values(allJetons).find(j=>j.statut==='actif' && j.table===c.table);
-    const n=c.couverts||(jetonT&&jetonT.couverts)||0;
+    const n=(jetonT&&jetonT.couverts)||c.couverts||0;
     if(n) couvertsParTable[c.table]=n;
   });
-  const totalCouverts=Object.values(couvertsParTable).reduce((s,n)=>s+n,0);
+  const couvertsOuverts=Object.values(couvertsParTable).reduce((s,n)=>s+n,0);
+  // Tables déjà fermées du service : couverts enregistrés à leur départ (collection visites)
+  const couvertsClos=visitesService.reduce((s,v)=>s+(v.couverts||0),0);
+  const totalCouverts=couvertsOuverts+couvertsClos;
   document.getElementById('caCouverts').textContent=totalCouverts;
   const moyenTxt=totalCouverts?(total/totalCouverts).toFixed(2).replace('.',',')+' €':'0 €';
   document.getElementById('caMoyen').textContent=moyenTxt;
