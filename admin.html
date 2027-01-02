@@ -365,7 +365,7 @@ input[type=file]::file-selector-button{background:var(--surface-3);color:var(--t
   </div>
   <h1>Admin — Moule & Smile</h1>
   <div class="header-right">
-    <span class="build" title="Version déployée">v.01/01/2027 21:15</span>
+    <span class="build" title="Version déployée">v.02/01/2027 09:05</span>
     <button class="save-btn" onclick="sauvegarder()">Publier</button>
   </div>
 </div>
@@ -858,7 +858,7 @@ input[type=file]::file-selector-button{background:var(--surface-3);color:var(--t
   </div>
 </div>
 
-<div class="version">v.01/01/2027 21:15 — Moule & Smile · Console carte</div>
+<div class="version">v.02/01/2027 09:05 — Moule & Smile · Console carte</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -1903,16 +1903,30 @@ function ajouterEnfantMenu() {
 // sans repasser par l'Excel. Créées à l'origine par l'import (onglet "Familles
 // Options"), cette section permet ensuite de les ajuster directement.
 // ============================================================
+// Crée une famille d'options vide (ex. « Cuissons ») ; ses choix s'ajoutent ensuite dans la même section
+function creerFamilleOptions(){
+  if(!carte)return;
+  const nom=(prompt('Nom de la nouvelle famille (ex. Cuissons, Sirops) :')||'').trim();
+  if(!nom){showToast('⚠️ Nom obligatoire');return;}
+  carte.famillesOptions=carte.famillesOptions||{};
+  const id='fam_'+Date.now();
+  carte.famillesOptions[id]={id,nom,options:[]};
+  sauvegarder();
+  renderFamillesOptions();
+  showToast(`✅ Famille « ${nom} » créée — ajoute ses choix ci-dessous`);
+}
+
 function renderFamillesOptions(){
   if(!carte)return;
   const familles=carte.famillesOptions||{};
   const container=document.getElementById('famillesOptionsList');
   const ids=Object.keys(familles);
+  const bouton='<div style="text-align:right;margin-bottom:10px"><button class="btn-add-prod" onclick="creerFamilleOptions()">➕ Nouvelle famille</button></div>';
   if(!ids.length){
-    container.innerHTML='<div style="color:var(--muted);text-align:center;padding:20px">Aucune famille d\'options pour l\'instant — importe un fichier Excel avec l\'onglet "Familles Options" pour en créer.</div>';
+    container.innerHTML=bouton+'<div style="color:var(--muted);text-align:center;padding:20px">Aucune famille d\'options pour l\'instant.</div>';
     return;
   }
-  container.innerHTML=ids.map(fid=>{
+  container.innerHTML=bouton+ids.map(fid=>{
     const f=familles[fid];
     const opts=(f.options||[]).slice().sort((a,b)=>(a.ordre||9999)-(b.ordre||9999));
     return `
